@@ -134,47 +134,360 @@ def normalize_date(val) -> str:
 
 
 def normalize_nature(raw: str, company: str = "") -> str:
-    txt = f"{raw or ''} {company or ''}"
-    if any(k in txt for k in ["外企", "外资", "合资", "跨国", "四大"]) or any(
-        k.lower() in (company or "").lower()
-        for k in ["p&g", "宝洁", "联合利华", "欧莱雅", "玛氏", "雀巢", "微软", "亚马逊", "aws", "苹果",
-                  "英特尔", "intel", "英伟达", "博世", "bosch", "西门子", "sap", "强生", "阿斯利康",
-                  "辉瑞", "礼来", "默沙东", "汇丰", "渣打", "普华永道", "德勤", "安永", "毕马威",
-                  "宜家", "迪卡侬", "耐克", "nike", "施耐德", "霍尼韦尔", "嘉士伯", "可口可乐", "百事", "paypal"]
+    raw_s = str(raw or "").strip()
+    comp_s = str(company or "").strip()
+    comp_l = comp_s.lower()
+    txt = f"{raw_s} {comp_s}"
+
+    # 1. Check 事业单位 / 高校 / 医院 / 科研院所 FIRST (prevents e.g. 北京大学汇丰商学院 -> 外企, and never match 事业部!)
+    raw_no_bu = raw_s.replace("事业部", "")
+    comp_no_bu = comp_s.replace("事业部", "")
+    is_corp_bu = "事业部" in comp_s and not re.search(r"大学|学院|医院|研究院|科研院所|政府|机关", comp_no_bu)
+    if not is_corp_bu and (any(k in raw_no_bu for k in ["事业单位", "事业编", "高校", "医院", "科研院所", "政府", "机关"]) or re.search(
+        r"大学|学院|医学院|附属医院|人民医院|中医院|肿瘤医院|卫生院|疾控中心|中学|小学|幼儿园|科研院所|地质勘查|科学院|党校|人民政府|教育局|卫健委|海关|法院|检察院",
+        comp_no_bu,
+    )):
+        # Allow corporate research institutes of tech/SOE giants to stay 企业 unless raw says 事业
+        if not any(corp in comp_s for corp in ["华为", "腾讯", "阿里", "字节", "百度", "美团", "京东", "小米", "比亚迪", "宁德", "招商", "中信", "平安"]):
+            return "事业单位"
+
+    # 2. Check 外企 / 跨国 / 四大 (only explicit foreign cues, not substring collisions)
+    if any(k in raw_s for k in ["外企", "外资", "合资", "跨国", "四大"]) or any(
+        k in comp_l
+        for k in [
+            "p&g", "宝洁", "联合利华", "unilever", "欧莱雅", "l'oreal", "玛氏", "mars", "雀巢", "nestle",
+            "微软", "microsoft", "亚马逊", "amazon", "aws", "苹果", "apple", "谷歌", "google",
+            "英特尔", "intel", "英伟达", "nvidia", "博世", "bosch", "西门子", "siemens", "sap",
+            "强生", "j&j", "阿斯利康", "辉瑞", "pfizer", "礼来", "lilly", "默沙东", "msd", "罗氏", "诺华", "赛诺菲", "拜耳",
+            "汇丰银行", "汇丰科技", "hsbc", "渣打", "花旗", "摩根", "高盛", "瑞银",
+            "普华永道", "pwc", "德勤", "deloitte", "安永", "毕马威", "kpmg", "麦肯锡", "贝恩", "bcg", "埃森哲",
+            "宜家", "ikea", "迪卡侬", "decathlon", "耐克", "nike", "阿迪达斯", "施耐德", "霍尼韦尔",
+            "嘉士伯", "可口可乐", "百事", "达能", "亿滋", "paypal", "airbnb", "tesla", "特斯拉",
+            "宝马", "奔驰", "大众汽车", "丰田", "本田", "abb", "巴斯夫", "basf", "壳牌", "欧姆龙",
+        ]
     ):
         return "外企"
-    if any(k in txt for k in ["事业", "高校", "医院", "研究院", "科研院所", "政府"]):
-        return "事业单位"
-    if any(k in txt for k in ["央企", "国企", "央国企", "国有", "中国移动", "中国电信", "中国联通",
-                              "国家电网", "中国石油", "中国石化", "工商银行", "建设银行", "农业银行",
-                              "中国银行", "交通银行", "招商银行", "华润", "中粮", "招商局", "中建", "中铁"]):
+
+    # 3. Check 央企 / 国企 / 国有银行
+    if any(k in txt for k in [
+        "央企", "国企", "央国企", "国央企", "国有", "中国移动", "中国电信", "中国联通", "中国通服", "中国铁塔",
+        "国家电网", "南方电网", "国家能源", "国家电投", "华能", "大唐", "华电", "三峡", "中广核", "中核",
+        "中国石油", "中石油", "中国石化", "中石化", "中海油", "中国中化", "中国化学",
+        "工商银行", "建设银行", "农业银行", "中国银行", "交通银行", "邮储银行", "招商银行", "招商局", "招商租赁", "招商证券", "中信", "光大",
+        "华润", "中粮", "保利", "中海", "中国建筑", "中建", "中国中铁", "中铁", "中国铁建", "中交", "中国电建", "中国能建", "中国建筑材料",
+        "航天科技", "航天科工", "航空工业", "中国船舶", "中国兵器", "中国电科", "中国中车", "中国商飞", "中国邮政", "中远海运",
+        "中国烟草", "中储粮", "宝武", "五矿", "中铝", "国药", "建发", "象屿", "物产中大",
+    ]):
         return "央国企"
+
     return "民企"
 
 
-# Track-scoped classifier (inspired by career-ops-china track_filters: positive + hard negative per track)
+# ===== Big-Tech Standard Taxonomy Engine (ByteDance × Tencent × Alibaba × Meituan × FMCG/Big4) =====
+
+# Standardized 12 Industry Sectors (+ fallback)
+SECTOR_RULES = [
+    ("传媒 / 游戏 / 文旅文娱", r"游戏|互娱|文化|传媒|影视|广电|新闻|出版|艺术|旅游|文旅|酒店|餐饮|娱乐|体育|广告|公关|MCN|直播|音乐|动漫"),
+    ("互联网 / AI / 软件", r"互联网|人工智能|大模型|软件|网络安全|云计算|信息传输|信息技术|SaaS|\bAI\b|数据服务|电商平台|社交|搜索引擎|通信运营|电信|联通|移动|5G|光通信|光纤"),
+    ("金融 / 银行 / 券商", r"金融|银行|证券|券商|基金|期货|保险|信托|投融资|资管|财富管理|农商行|城商行|信用社|支付|征信|评级|财务公司|融资租赁|租赁"),
+    ("快消 / 零售 / 电商", r"快消|零售|食品|酒水|饮料|美妆|日化|护理|电商|跨境|服装|纺织|鞋服|百货|超市|连锁|商贸|贸易|批发|家居|厨卫|农林|畜牧|农业|烟草|消费品"),
+    ("消费电子 / 芯片 / 硬件", r"半导体|芯片|集成电路|消费电子|光学|光电|硬件|电子|智能家居|家电|电器|机器人|无人机|物联网|安防|声学|显示|面板|传感器|手机|电脑|通信设备"),
+    ("汽车 / 新能源 / 出行", r"汽车|车企|新能源|智能驾驶|自动驾驶|锂电|动力电池|储能|充电|出行|整车|零部件|车载|电池|光伏|风电"),
+    ("先进制造 / 装备 / 军工", r"机械|装备|自动化|智能制造|工业|航空|航天|船舶|国防|军工|卫星|轨道交通装备|仪器|仪表|模具|精密|重工|制造业|制造"),
+    ("能源 / 化工 / 建筑基建", r"能源|电力|电网|燃气|核能|石油|石化|化工|化学|矿产|钢铁|冶金|有色|煤炭|建筑|市政|工程|基建|水利|环保|环境|建材|规划|园林|水务|热力"),
+    ("医药 / 医疗 / 生命科学", r"医药|制药|生物|医疗|医院|器械|健康|卫生|临床|基因|诊断|康复|牙科|眼科|药业|生命科学"),
+    ("咨询 / 专业服务 / 地产", r"咨询|审计|税务|会计|律所|法律|商务服务|人力|猎头|物业|产业园|商业租赁|地产|房产|翻译|知识产权|检测|认证|专业服务|会展"),
+    ("物流 / 交通 / 供应链", r"物流|仓储|快递|邮政|交通|运输|航空运输|航运|港口|铁路|货运|供应链|顺丰|菜鸟"),
+    ("教育 / 科研 / 公共事业", r"教育|培训|学校|大学|学院|高校|科研|研究院|研究所|实验室|学术|政府|机关|事业单位|非盈利|协会|公益|社工"),
+]
+
+COMP_SECTOR_HINTS = [
+    ("传媒 / 游戏 / 文旅文娱", r"米哈游|库洛|叠纸|莉莉丝|鹰角|灵犀|西山居|三七|完美世界|游族|巨人|波克|乐元素|趣加|腾讯音乐|网易云|芒果|爱奇艺|优酷|B站|哔哩|光线|华策|中影|新华|央视|SMG|广电|泡泡玛特|乐信圣文|麦当劳|星巴克|肯德基|百胜|海底捞|华住|锦江|万豪|希尔顿|迪士尼|环球影城"),
+    ("金融 / 银行 / 券商", r"银行|农行|工行|建行|中行|交行|邮储|招行|招银|兴业|浦发|民生|中信|光大|华夏|平安|广发|浙商|恒丰|渤海|汇丰|HSBC|渣打|花旗|摩根|高盛|瑞银|中金|证券|华泰|国泰君安|海通|申万|银河|国信|东方财富|同花顺|九方智投|中国人寿|人保|太保|泰康|友邦|银联|网联|基金|信托|期货|保险|租赁|金科"),
+    ("互联网 / AI / 软件", r"字节|腾讯|阿里|美团|拼多多|百度|京东|网易|快手|小红书|携程|滴滴|蚂蚁|华为|奇安信|深信服|科大讯飞|商汤|旷视|智谱|月之暗面|MiniMax|北森|58同城|贝壳|得物|微博|知乎|金山|用友|金蝶|帆软|神州信息|满帮|去哪儿|同程|美图|映客|陌陌|拉勾|BOSS|脉脉|飞书|钉钉|高德|阿里云|腾讯云|火山|抖音|TikTok|微软|谷歌|Google|Amazon|亚马逊|SAP|Oracle|IBM|Salesforce|PayPal|Shopee|Airbnb|Booking|中国移动|中国电信|中国联通|中国通服|中国通信|铁塔"),
+    ("消费电子 / 芯片 / 硬件", r"美的|海尔|格力|海信|TCL|小米|OPPO|vivo|荣耀|苹果|Apple|联想|海康威视|大华|大疆|歌尔|立讯|蓝思|京东方|华星|绿联|安克|Anker|韶音|影石|Insta360|拓竹|大寰|追觅|石头科技|科沃斯|九号|小天才|步步高|传音|英伟达|NVIDIA|英特尔|Intel|AMD|高通|Qualcomm|德州仪器|博通|联发科|中芯|北方华创|卓胜微|兆易|韦尔|寒武纪|壁仞|摩尔线程|沐曦|曦望|汇川|雷赛|施耐德|西门子|霍尼韦尔|飞利浦|索尼|松下|戴尔|惠普|思科|智平方|图拉斯"),
+    ("汽车 / 新能源 / 出行", r"宁德时代|比亚迪|理想|蔚来|小鹏|赛力斯|吉利|奇瑞|长城|长安|上汽|一汽|广汽|北汽|东风|宇通|特斯拉|Tesla|宝马|奔驰|大众|丰田|本田|博世|采埃孚|亿纬|国轩|欣旺达|中创新航|隆基|阳光电源|通威|晶科|天合|金风|远景|明阳|小马智行|文远知行|轻舟智航|地平线|黑芝麻|Momenta|酷睿程|飞步|禾赛|速腾|德赛西威|经纬恒润|福耀"),
+    ("快消 / 零售 / 电商", r"宝洁|P&G|联合利华|欧莱雅|玛氏|雀巢|可口可乐|百事|达能|亿滋|嘉士伯|百威|茅台|五粮液|伊利|蒙牛|农夫山泉|元气森林|康师傅|统一|旺旺|海天|李锦记|双汇|牧原|温氏|新希望|中粮|华润万家|永辉|盒马|山姆|沃尔玛|宜家|IKEA|迪卡侬|耐克|Nike|阿迪|安踏|李宁|波司登|优衣库|ZARA|LVMH|雅诗兰黛|资生堂|花西子|珀莱雅|薇诺娜|贝泰妮|名创优品|曼伦|FMG|SHEIN|Temu|希音|赛维|致欧|乐歌|三只松鼠|良品铺子|蜜雪|瑞幸|霸王茶姬|喜茶"),
+    ("咨询 / 专业服务 / 地产", r"麦肯锡|波士顿|BCG|贝恩|Bain|罗兰贝格|科尔尼|埃森哲|Accenture|普华永道|PwC|德勤|Deloitte|安永|EY|毕马威|KPMG|立信|天健|科锐|万宝盛华|任仕达|仲量联行|世邦魏理仕|第一太平|万科|保利|中海|龙湖|华润置地|绿城|招商蛇口|滨江|越秀|金地|碧桂园|链家|自如"),
+    ("能源 / 化工 / 建筑基建", r"国家电网|南方电网|华能|大唐|华电|国电投|国家能源|三峡|中广核|中核|中石油|中石化|中海油|中化|万华|恒力|荣盛|宝武|鞍钢|五矿|中铝|紫金|陕煤|兖矿|中国建筑|中建|中国中铁|中铁|中国铁建|中交|中国电建|中国能建|中国化学|中国冶金|上海建工|隧道股份|巴斯夫|BASF|陶氏|杜邦|壳牌|BP|道达尔|地质勘查"),
+    ("医药 / 医疗 / 生命科学", r"恒瑞|迈瑞|药明|联影|百济神州|信达|君实|复星医药|云南白药|片仔癀|华东医药|石药|齐鲁制药|扬子江|国药|华润医药|上药|九州通|爱尔眼科|通策|金域|华大|强生|辉瑞|阿斯利康|默沙东|礼来|罗氏|诺华|赛诺菲|拜耳|美敦力|雅培|GE医疗|飞利浦医疗|医院|医学院|卫生院|疾控"),
+    ("先进制造 / 装备 / 军工", r"航空工业|航天科技|航天科工|中船|中国船舶|兵器|中电科|中国中车|中车|商飞|航发|三一|徐工|中联重科|潍柴|振华|海天国际|树根|中集|福田|迈为|先导智能|捷佳|北方重工|沈鼓|哈电|东方电气|上海电气|特变电工|正泰|公牛|欧姆龙|发那科|ABB|库卡|卡特彼勒|建筑设备"),
+    ("物流 / 交通 / 供应链", r"顺丰|京东物流|中通|圆通|韵达|申通|极兔|德邦|跨越|菜鸟|中国邮政|中远海运|招商轮船|国航|东航|南航|海航|厦航|川航|春秋航空|机场|地铁|轨交|铁路局|港务|港口|DHL|FedEx|UPS|马士基|中外运|物产中大|建发|象屿|国贸"),
+    ("教育 / 科研 / 公共事业", r"大学|学院|中学|小学|幼儿园|学校|研究院|研究所|科学院|实验室|新东方|好未来|学而思|高途|粉笔|中公|华图|作业帮|猿辅导|网易有道|教育部|人才中心|政府|海关|法院|检察院|公安|气象"),
+]
+
+# 2-Level Job Family Rules (classified STRICTLY from roles + batch + role-tags in company, NEVER raw industry!)
+FAMILY_RULES = [
+    ("运营", r"运营|社媒|KOL|MCN|内容策划|内容编辑|新媒体|短视频|直播|主播|用户增长|活动策划|活动执行|社区|电商|店铺|买手|商品运营|客户运营|商家运营|品类运营|出海运营|跨境运营|信息流|AIGC内容|Operation|E-Commerce", [
+        ("内容/新媒体运营", r"内容|新媒体|社媒|小红书|抖音|公众号|短视频|编辑|文案|AIGC|KOL|达人"),
+        ("用户/活动运营", r"用户|活动|社群|社区|增长|留存|私域|会员|拉新"),
+        ("电商/商家运营", r"电商|商家|店铺|类目|品类|商品运营|直播|主播|跨境|出海"),
+        ("产品/商业运营", r"产品运营|商业运营|策略运营|数据运营|游戏运营|业务运营|运营类"),
+    ]),
+    ("市场", r"市场|营销|品牌|公关|\bPR\b|传播|推广|广告|媒介|企划|渠道营销|整合营销|市场调研|洞察|用户研究|Marketing|Brand|\bGTM\b", [
+        ("品牌/整合营销", r"品牌|整合营销|Brand|GTM|品宣|企划|全案"),
+        ("市场策划/推广", r"市场|营销|推广|活动营销|线上营销|线下营销|区域市场"),
+        ("公关/PR传播", r"公关|\bPR\b|传播|政府关系|\bGR\b|公共关系|媒介|媒体"),
+        ("广告投放/洞察", r"投放|广告|SEM|SEO|信息流|市场调研|用户研究|消费者洞察|CMK"),
+    ]),
+    ("销售", r"销售|客户经理|\bBD\b|渠道|拓展|商务|商业化|大客户|\bKA\b|采销|招商|客户发展|客户成功|售前|解决方案|外贸|国际贸易|海外业务|门店|零售管理|Sales|Account|Business Development", [
+        ("大客户/KA销售", r"大客户|\bKA\b|政企|企业客户|客户经理|Key Account"),
+        ("商业化/BD拓展", r"商业化|\bBD\b|商务|拓展|合作|生态|招商|广告销售"),
+        ("渠道/区域销售", r"渠道|区域销售|省区|地推|终端|门店|海外销售|外贸|国际贸易|国际业务"),
+        ("采销/客户成功", r"采销|客户成功|CSM|售前|解决方案|客服|服务支持|销售类"),
+    ]),
+    ("管培", r"管培|培训生|储备干部|储干|TET|GMTP|LTDP|未来领袖|管理类|经营管理|总裁办|青芒|启航|星火|润未来|美的小将|U家|Management Trainee|\bMT\b", [
+        ("综合管培生", r"综合|管培|培训生|储备干部|储干|TET|GMTP|LTDP|未来领袖|管理类|经营管理|\bMT\b"),
+        ("营销/商业管培", r"营销管培|市场管培|销售管培|商业管培|零售管培|电商管培"),
+    ]),
+    ("职能", r"人力|\bHR\b|HRBP|招聘专员|招聘经理|招聘实习|招聘顾问|招聘运营|校招运营|人才招聘|薪酬|绩效|培训发展|组织发展|\bOD\b|企业文化|财务|会计|审计|税务|出纳|资金|财经|财会|法务|合规|内控|知识产权|行政|综合管理|综合类|职能|党务|党建|文秘|董办|证券事务|公共事务|总务|\bEHS\b", [
+        ("人力资源/HR", r"人力|\bHR\b|HRBP|招聘专员|招聘经理|招聘实习|招聘顾问|人才招聘|薪酬|绩效|组织发展|\bOD\b|企业文化|员工关系|培训发展"),
+        ("财务/会计审计", r"财务|会计|财会|审计|税务|财经|资金|出纳|成本核算|总账"),
+        ("法务/合规风控", r"法务|律师|合规|内控|知识产权|专利|法学"),
+        ("行政/综合职能", r"行政|综合管理|综合类|职能|党务|党建|文秘|秘书|总裁办|董办|公共事务|后勤|总务"),
+    ]),
+    ("产品", r"产品经理|产品类|AI产品|产品策划|产品专员|产品助理|商业产品|数据产品|策略产品|硬件产品|金融产品|游戏策划|数值策划|关卡策划|文案策划|项目管理|项管|PMO|\bPM\b|(?:^|[\s/、|｜,，])产品(?:$|[\s/、|｜,，])", [
+        ("互联网/AI产品", r"产品经理|AI产品|产品类|产品策划|产品专员|产品助理|策略产品|硬件产品|\bPM\b|(?:^|[\s/、|｜,，])产品(?:$|[\s/、|｜,，])"),
+        ("商业/金融产品", r"商业产品|数据产品|金融产品|B端产品|供应链产品"),
+        ("游戏策划", r"游戏策划|数值|关卡|系统策划|战斗策划|剧情策划|策划类"),
+        ("项目管理/PMO", r"项目管理|项管|PMO|项目经理|项目专员|交付管理"),
+    ]),
+    ("金融商分", r"商业分析|商分|数据分析|数据科学|战略|投资|投融资|投行|IBD|行研|行业研究|证券研究|量化|精算|风控|信贷|柜员|金融|银行|基金|券商|咨询|顾问|管理咨询|商业洞察|\bBA\b|\bDA\b|Consulting", [
+        ("商业分析/DA", r"商业分析|商分|数据分析|数据科学|经营分析|商业洞察|\bBA\b|\bDA\b"),
+        ("战略/管理咨询", r"战略|咨询|顾问|战投|战规|管理咨询|Consulting"),
+        ("银行/投行券商", r"银行|柜员|信贷|投行|IBD|券商|证券|行研|行业研究|固定收益|交易员"),
+        ("基金/保险/风控", r"基金|保险|精算|投资|投融资|资管|信托|风控|金融"),
+    ]),
+    ("供应链", r"供应链|采购|寻源|Sourcing|物流|仓储|计划|\bPMC\b|调度|关务|报关|进出口|单证|货代|航运|运力|生产计划|库存|物料|商品企划|生鲜采购|Supply Chain|Procurement|Logistics", [
+        ("采购/寻源", r"采购|寻源|Sourcing|Procurement|供应商管理|SQE|招标"),
+        ("供应链/计划", r"供应链|计划|\bPMC\b|库存|物料|产销协同|S&OP|Supply Chain"),
+        ("物流/仓储运营", r"物流|仓储|运力|调度|关务|报关|单证|货代|运输|配送|Logistics"),
+    ]),
+    ("设计", r"设计|\bUI\b|\bUX\b|交互|视觉|平面|美工|原画|游戏美术|3D|动效|插画|工业设计|ID设计|包装设计|空间设计|服装设计|摄影|摄像|后期|剪辑|编导|导演|制片|音频|音效|配音|美术", [
+        ("UI/UX交互设计", r"\bUI\b|\bUX\b|交互|体验设计|UED"),
+        ("视觉/品牌设计", r"视觉|平面|品牌设计|包装|美工|设计类|工业设计|ID设计|空间设计|服装设计"),
+        ("游戏美术/动效", r"游戏美术|原画|3D|建模|动效|特效|美术|音频|音效"),
+        ("编导/影视后期", r"编导|导演|剪辑|后期|摄影|摄像|制片|视频制作"),
+    ]),
+    ("技术", r"研发|开发|工程师|算法|架构|后端|前端|全栈|客户端|Android|iOS|鸿蒙|Java|Python|C\+\+|Go|Golang|Rust|测试|测开|\bQA\b|运维|SRE|网络安全|信息安全|网安|大数据|数据开发|数仓|DBA|\bAI\b|大模型|机器学习|深度学习|NLP|CV|芯片|\bIC\b|FPGA|Soc|射频|硬件|嵌入式|单片机|PCB|结构|机械|电气|自动化|工艺|制造|质量|品质|材料|化工|土木|建筑|给排水|暖通|测绘|地质|通信|\bIT\b|技术类|软件|计算机|工程类|仿真|控制|(?:^|[\s/、|｜,，])技术(?:$|[\s/、|｜,，])", [
+        ("软件/前后端开发", r"后端|前端|全栈|客户端|Java|C\+\+|Go|Python|Android|iOS|鸿蒙|软件开发|研发工程师|应用开发|\bIT\b|开发"),
+        ("AI/算法/大模型", r"算法|\bAI\b|大模型|LLM|Agent|机器学习|深度学习|NLP|CV|推荐|搜索|量化研发|语音|多模态|智驾"),
+        ("数据/测试/运维安全", r"测试|测开|\bQA\b|运维|SRE|网络安全|信息安全|网安|大数据|数据开发|数仓|ETL|DBA|技术支持"),
+        ("芯片/硬件/嵌入式", r"芯片|\bIC\b|FPGA|Soc|射频|硬件|嵌入式|PCB|声学|光学|电子|器件|天线|驱动"),
+        ("机械/电气/制造工程", r"机械|电气|自动化|结构|工艺|质量|品质|制造|材料|化工|土木|建筑|暖通|能源|电力|控制|工程技术|工程管理|造价|安全工程"),
+    ]),
+]
+
+FAMILY_TO_BEST_JD = {
+    "运营": "bytedance-xhs-ops",
+    "销售": "bytedance-sales-bd",
+    "市场": "bigtech-marketing",
+    "管培": "bigtech-mt",
+    "职能": "bigtech-hr-hrbp",
+    "产品": "bigtech-pm",
+    "金融商分": "bigtech-ba",
+    "供应链": "bigtech-ba",
+    "设计": "bytedance-xhs-ops",
+    "技术": "bigtech-pm",
+}
+
+FAMILY_TO_LEGACY_TRACK = {
+    "运营": "运营/内容",
+    "销售": "销售/BD",
+    "市场": "市场/营销",
+    "管培": "管培/储干",
+    "职能": "HR/职能",
+    "产品": "产品/项管",
+    "金融商分": "商分/金融",
+    "供应链": "供应链/物流",
+    "设计": "设计/创意",
+    "技术": "研发/技术/专业岗",
+    "医疗教育": "医疗/教育/科研",
+    "综合多岗": "管培/储干",
+}
+
+CANONICAL_CITIES = [
+    "北京", "上海", "深圳", "广州", "杭州", "成都", "南京", "武汉", "苏州", "西安",
+    "重庆", "天津", "长沙", "合肥", "郑州", "青岛", "厦门", "宁波", "佛山", "东莞",
+    "无锡", "济南", "福州", "大连", "沈阳", "哈尔滨", "长春", "昆明", "贵阳", "南宁",
+    "南昌", "太原", "石家庄", "雄安", "珠海", "惠州", "中山", "常州", "南通", "温州",
+    "嘉兴", "绍兴", "金华", "泉州", "烟台", "潍坊", "徐州", "扬州", "海口", "三亚",
+    "兰州", "乌鲁木齐", "银川", "西宁", "呼和浩特", "香港", "澳门", "台湾",
+]
+OVERSEAS_CITY_RE = re.compile(r"海外|新加坡|菲律宾|印度尼西亚|印尼|马来西亚|泰国|越南|日本|韩国|美国|英国|德国|法国|澳洲|澳大利亚|欧洲|北美|迪拜|阿联酋|Singapore|USA|UK|Japan|Malaysia", re.I)
+
 HARD_NON_BIZ_RE = re.compile(
-    r"主治医师|护师|护士|临床医学|药剂师|外科|内科|口腔科|麻醉|中小学教师|语文教师|数学教师|化学教师|物理教师|生物教师|焊工|电工|钳工|普工|操作工|叉车",
+    r"主治医师|医师|医生|护师|护士|临床医学|药剂师|外科|内科|口腔科|麻醉|检验科|中小学教师|语文教师|数学教师|化学教师|物理教师|生物教师|体育教师|焊工|电工|钳工|普工|操作工|叉车",
     re.I,
 )
+
+
+def normalize_sector(raw_ind: str, comp: str, roles: str) -> str:
+    ind = re.sub(r"[\u200b\u200c\u200d\ufeff]", "", str(raw_ind or "")).strip()
+    generic = {"", "内推直达", "综合", "央国企", "民企", "民营企业", "国央企", "央企", "其他", "导入来源", "多元化综合业务集团公司/投资集团", "集团", "企业", "服务业", "居民服务、修理和其他服务业", "租赁和商务服务业"}
+    # Company-level priority for well-known game/finance/auto/fmcg brands when raw industry is generic or overly broad
+    if ind in generic or ind in ("互联网大厂", "互联网/人工智能/软件/网络安全/游戏", "制造业"):
+        for sec, pat in COMP_SECTOR_HINTS:
+            if re.search(pat, comp or "", re.I):
+                return sec
+    if ind and ind not in generic:
+        for sec, pat in SECTOR_RULES:
+            if re.search(pat, ind, re.I):
+                return sec
+    for sec, pat in COMP_SECTOR_HINTS:
+        if re.search(pat, comp or "", re.I):
+            return sec
+    if ind:
+        for sec, pat in SECTOR_RULES:
+            if re.search(pat, ind, re.I):
+                return sec
+    r = str(roles or "")
+    if re.search(r"医师|护士|药师|临床|检验科|麻醉", r):
+        return "医药 / 医疗 / 生命科学"
+    if re.search(r"中小学教师|语文教师|数学教师|英语教师|辅导员|讲师|教授", r):
+        return "教育 / 科研 / 公共事业"
+    if re.search(r"游戏策划|游戏美术|关卡设计|数值策划", r):
+        return "传媒 / 游戏 / 文旅文娱"
+    return "综合集团 / 其他"
+
+
+def normalize_cities(raw_city: str) -> tuple:
+    s = re.sub(r"[\u200b\u200c\u200d\ufeff]", "", str(raw_city or "")).strip()
+    if not s or s in ("不限", "全国", "全国多地", "多地", "各地", "待定", "-"):
+        return ["全国多地"], "全国多地"
+    found = []
+    for c in CANONICAL_CITIES:
+        pos = s.find(c)
+        if pos != -1:
+            found.append((pos, c))
+    found.sort(key=lambda x: x[0])
+    found = [c for _, c in found]
+    if OVERSEAS_CITY_RE.search(s) and "海外" not in found:
+        found.append("海外")
+    if ("全国" in s or "多地" in s) and not found:
+        return ["全国多地"], "全国多地"
+    if not found:
+        # Clean short fallback token
+        first_tok = re.split(r"[\s,，、/；;|｜]+", s)[0][:10]
+        return [first_tok or "全国多地"], (first_tok or "全国多地")
+    if len(found) == 1:
+        disp = found[0] + (" 等多地" if ("全国" in s or "等" in s) else "")
+    elif len(found) == 2:
+        disp = f"{found[0]} · {found[1]}"
+    else:
+        disp = f"{found[0]} · {found[1]} 等{len(found)}城"
+    return found, disp
+
+
+def normalize_deadline_display(dl_raw: str) -> tuple:
+    """Return (short_deadline, deadline_note) so card badges NEVER overflow."""
+    s = re.sub(r"[\u200b\u200c\u200d\ufeff\r\n]+", " ", str(dl_raw or "")).strip()
+    if not s:
+        return "招满即止", ""
+    # Pure YYYY-MM-DD
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+        return s, ""
+    # If short enough already (<= 10 chars), keep clean
+    if len(s) <= 10:
+        m = re.search(r"(\d{4})[./年-](\d{1,2})[./月-](\d{1,2})", s)
+        if m:
+            return f"{int(m.group(1)):04d}-{int(m.group(2)):02d}-{int(m.group(3)):02d}", ""
+        return s, ""
+    # Long explanatory text -> extract concise badge + save full text as deadlineNote
+    note = s
+    m_full = re.search(r"截止[约于为：:\s]*(\d{4})[./年-](\d{1,2})[./月-](\d{1,2})", s) or re.search(r"(\d{4})[./年-](\d{1,2})[./月-](\d{1,2})[\s]*截止", s)
+    if m_full:
+        return f"{int(m_full.group(1)):04d}-{int(m_full.group(2)):02d}-{int(m_full.group(3)):02d}", note
+    m_md = re.search(r"截止[约于为：:\s]*(\d{1,2})[./月-](\d{1,2})", s)
+    if m_md:
+        return f"{int(m_md.group(1))}月{int(m_md.group(2))}日止", note
+    if "招满即止" in s:
+        return "招满即止", note
+    m_mon = re.search(r"预计[^\d]*(\d{1,2}[-~到]\d{1,2}月|\d{1,2}月)", s)
+    if m_mon:
+        return f"预计{m_mon.group(1)}", note
+    if "待官网" in s or "待发布" in s or "未发布" in s:
+        return "待官网公告", note
+    return "见官网公告", note
+
+
+def normalize_programs(batch: str, roles: str, comp: str, has_mt: bool) -> tuple:
+    b_str = str(batch or "")
+    r_str = str(roles or "")
+    c_str = str(comp or "")
+    # If company/roles explicitly declare 秋招/校招/博士 without 实习, don't let generic sheet batch "实习/校招·内推" add 实习
+    if b_str == "实习/校招·内推" and re.search(r"秋招|校招|博士|技术大咖", c_str) and "实习" not in c_str and "实习" not in r_str:
+        b_str = "27届校招"
+    txt = f"{b_str} {r_str} {c_str}"
+    progs = []
+    if any(k in txt for k in ["暑期实习", "暑期", "实习转正", "ByteIntern", "青桔", "腾飞实习"]):
+        progs.append("暑期实习")
+    if any(k in txt for k in ["日常实习", "寒假实习", "实习生", "实习"]) and "暑期实习" not in progs:
+        progs.append("日常实习")
+    elif any(k in txt for k in ["日常实习", "寒假实习"]):
+        progs.append("日常实习")
+    if any(k in txt for k in ["秋招", "春招", "校招", "正式批", "提前批", "补录", "27届", "2027届", "26届", "2026届", "应届"]):
+        progs.append("校招全职")
+    if has_mt or any(k in txt for k in ["管培", "培训生", "储备干部", "储干", "TET", "GMTP", "LTDP", "青云", "青芒", "启航", "润未来", "美的小将", "U家"]):
+        progs.append("管培专项")
+    if not progs:
+        progs.append("校招全职")
+
+    # Single compact display label
+    if "暑期实习" in progs and "校招全职" in progs:
+        lbl = "校招 · 暑期实习"
+    elif "日常实习" in progs and "校招全职" in progs:
+        lbl = "校招 · 实习"
+    elif "管培专项" in progs and len(progs) == 1:
+        lbl = "管培专项"
+    elif "暑期实习" in progs:
+        lbl = "暑期实习"
+    elif "日常实习" in progs:
+        lbl = "日常/寒假实习"
+    elif "提前批" in b_str:
+        lbl = "校招提前批"
+    elif "春招" in b_str or "补录" in b_str:
+        lbl = "春招/补录"
+    else:
+        lbl = "27届校招"
+    return progs, lbl
+
+
+def clean_company_display(comp: str) -> str:
+    s = re.sub(r"\s+", " ", str(comp or "")).strip()
+    # Strip verbose hospital / institutional parenthetical aliases (>14 chars inside parens) for card display
+    if len(s) > 22:
+        short = re.sub(r"[（(][^）)]{10,}[）)]", "", s).strip()
+        if len(short) >= 4:
+            s = short
+    return s
+
+
+def clean_roles_display(roles: str) -> str:
+    s = str(roles or "").replace("\r", " ").replace("\n", " · ")
+    s = re.sub(r"\s*[|｜/、;；]\s*", " · ", s)
+    s = re.sub(r"(?:\s*·\s*){2,}", " · ", s)
+    s = re.sub(r"\s{2,}", " ", s).strip(" ·")
+    return s or "查看官网在招岗位"
 
 
 def classify_job(job: dict, wlb_names: set = None) -> dict:
     roles = str(job.get("roles") or "")
     comp = str(job.get("company") or "")
-    ind = str(job.get("industry") or "")
-    txt = f"{roles} {ind}"
+    batch = str(job.get("batch") or "")
+    ind = re.sub(r"[\u200b\u200c\u200d\ufeff]", "", str(job.get("industry") or "")).strip()
     wlb_set = wlb_names or WLB_DEFAULT_SET
 
     # Normalize dates & metadata cleanly
     start_d = normalize_date(job.get("startDate") or job.get("publishDate") or job.get("firstSeenDate") or job.get("updated"))
     upd_d = normalize_date(job.get("updated") or start_d)
-    dl_raw = str(job.get("deadline") or "").strip()
-    dl_d = normalize_date(dl_raw) if re.search(r"\d{4}[./年-]\d{1,2}", dl_raw) else (dl_raw or "招满即止")
+    dl_short, dl_note = normalize_deadline_display(job.get("deadlineNote") or job.get("deadline") or "")
 
     job["startDate"] = start_d or upd_d or datetime.date.today().strftime("%Y-%m-%d")
     job["updated"] = upd_d or job["startDate"]
-    job["deadline"] = dl_d
+    job["deadline"] = dl_short
+    if dl_note:
+        job["deadlineNote"] = dl_note
     job["nature"] = normalize_nature(job.get("nature", ""), comp)
 
     # Source group: my_sheet vs open_pool
@@ -189,36 +502,71 @@ def classify_job(job: dict, wlb_names: set = None) -> dict:
     job["isFortune500"] = any(f.lower() in comp_l for f in FORTUNE500_AND_WAIQI_COMPANIES)
     job["isWlb"] = any(w in comp_l for w in wlb_set)
 
-    # Track-scoped business classification
-    tracks = []
-    best_jd = "bytedance-xhs-ops"
-    if not HARD_NON_BIZ_RE.search(roles):
-        if re.search(r"销售|客户经理|BD|渠道|拓展|商务|商业化|大客户|采销|招商|客户发展|Sales|Account", txt, re.I):
-            tracks.append("销售/BD")
-            best_jd = "bytedance-sales-bd"
-        if re.search(r"运营|社媒|KOL|广告投放|内容|短视频|AIGC|直播|用户增长|活动|社区|电商|新媒体|Operation|E-Commerce", txt, re.I):
-            tracks.append("运营/内容")
-            best_jd = "bytedance-xhs-ops"
-        if re.search(r"市场|营销|品牌|策划|推广|公关|PR|媒介|Marketing|Brand", txt, re.I):
-            tracks.append("市场/营销")
-            best_jd = "bigtech-marketing"
-        if re.search(r"人力|HR|招聘|企业文化|职能|行政|综合管理|党务|法务|组织发展", txt, re.I):
-            tracks.append("HR/职能")
-            best_jd = "bigtech-hr-hrbp"
-        if re.search(r"管培|培训生|储备干部|企业管理|TET|管理类|经营管理|GMTP|MT\b", txt, re.I):
-            tracks.append("管培/储干")
-            best_jd = "bigtech-mt"
-        if re.search(r"产品经理|产品类|AI产品|项目管|产品策划|产品运营|PM\b", txt, re.I):
-            tracks.append("产品/项管")
-            best_jd = "bigtech-pm"
-        if re.search(r"商业分析|数据分析|投资|投融资|金融|财务|战略|咨询|风控|经济|会计|审计|税务|财经|CMK", txt, re.I):
-            tracks.append("商分/金融")
-            best_jd = "bigtech-ba"
+    # 1. Standardized Sector (12 clean industries)
+    job["sector"] = normalize_sector(ind, comp, roles)
 
-    biz_fit = len(tracks) > 0
+    # 2. Big-Tech 2-Level Job Families (NEVER polluted by raw industry keywords!)
+    comp_role_hint = comp if re.search(r"管培|培训生|TET|储备|营销专场|技术大咖|研发专场|实习|校招", comp, re.I) else ""
+    role_txt = f"{roles} {batch} {comp_role_hint}"
+
+    families = []
+    sub_roles = []
+    # Academic / Postdoc / Clinical pure-track override
+    is_pure_academic_or_clinical = bool(re.search(r"博士后|主治医师|住院医师|临床医师|护士|护师|中小学教师|辅导员|班主任", roles)) and not re.search(r"运营|市场|营销|销售|管培|产品经理|人力资源|财务|法务|行政", roles)
+    if is_pure_academic_or_clinical:
+        families = ["医疗教育"]
+    else:
+        for fam, pat, sub_rules in FAMILY_RULES:
+            if re.search(pat, role_txt, re.I):
+                families.append(fam)
+                for sname, spat in sub_rules:
+                    if re.search(spat, role_txt, re.I) and sname not in sub_roles:
+                        sub_roles.append(sname)
+                        if len(sub_roles) >= 6:
+                            break
+
+    if not families:
+        if HARD_NON_BIZ_RE.search(roles) or re.search(r"教师|讲师|教授|科研|博士后|医疗|医学|护理|药学", roles):
+            families = ["医疗教育"]
+        elif re.search(r"100\+|全岗|综合|多岗|见公告|校招岗位|待定", roles):
+            families = ["综合多岗"]
+        else:
+            families = ["技术"]
+
+    biz_families = {"运营", "市场", "销售", "管培", "职能", "产品", "金融商分", "供应链"}
+    has_biz = any(f in biz_families for f in families) or ("综合多岗" in families)
+    biz_fit = has_biz and not HARD_NON_BIZ_RE.search(roles)
+
+    # Primary family selection (prefer user-relevant business family if present, else first)
+    primary_fam = families[0]
+    for pref in ("运营", "市场", "销售", "管培", "产品", "金融商分", "职能", "供应链", "设计", "技术", "医疗教育", "综合多岗"):
+        if pref in families:
+            primary_fam = pref
+            break
+
+    # Normalized programs, cities, and display-safe strings
+    progs, prog_lbl = normalize_programs(batch, roles, comp, "管培" in families)
+    cities, city_disp = normalize_cities(job.get("city") or "")
+
+    job["jobFamilies"] = families
+    job["subRoles"] = sub_roles
+    job["primaryFamily"] = primary_fam
+    job["isMultiRole"] = len(families) >= 3 or "综合多岗" in families
+    job["programs"] = progs
+    job["programLabel"] = prog_lbl
+    job["cities"] = cities
+    job["cityDisplay"] = city_disp
+    job["companyDisplay"] = clean_company_display(comp)
+    job["rolesDisplay"] = clean_roles_display(roles)
     job["bizFit"] = biz_fit
-    job["tracks"] = tracks if biz_fit else ["研发/技术/专业岗"]
-    job["bestJdId"] = best_jd
+    # Keep legacy `tracks` accurate for backward compatibility
+    legacy_tracks = []
+    for f in families:
+        lt = FAMILY_TO_LEGACY_TRACK.get(f)
+        if lt and lt not in legacy_tracks:
+            legacy_tracks.append(lt)
+    job["tracks"] = legacy_tracks or ["研发/技术/专业岗"]
+    job["bestJdId"] = FAMILY_TO_BEST_JD.get(primary_fam, "bytedance-xhs-ops")
     return job
 
 
@@ -1382,6 +1730,25 @@ def ingest_webhook_payload(payload: dict) -> dict:
     return {"ok": True, "received": len(incoming), "added": added, "updated": updated, "total": len(merged), "lastSyncedAt": now_str}
 
 
+def reclassify_local_db() -> dict:
+    """Fast local re-classification of all existing jobs in data/jobs_db.json without network fetches."""
+    db = load_json(JOBS_DB_PATH, {"lastSyncedAt": "", "sources": DEFAULT_SOURCES, "jobs": [], "history": []})
+    jobs = [classify_job(j) for j in (db.get("jobs") or [])]
+    db["jobs"] = jobs
+    db["totalCount"] = len(jobs)
+    db["bizFitCount"] = sum(1 for j in jobs if j.get("bizFit"))
+    if isinstance(db.get("stats"), dict):
+        db["stats"]["total"] = len(jobs)
+        db["stats"]["bizFit"] = db["bizFitCount"]
+        db["stats"]["foreignOrF500"] = sum(1 for j in jobs if j.get("nature") == "外企" or j.get("isFortune500"))
+        db["stats"]["soe"] = sum(1 for j in jobs if j.get("nature") == "央国企")
+    save_json(JOBS_DB_PATH, db, compact=True)
+    return {"ok": True, "reclassified": len(jobs), "bizFitCount": db["bizFitCount"]}
+
+
 if __name__ == "__main__":
-    res = run_sync()
+    if "--reclassify" in sys.argv:
+        res = reclassify_local_db()
+    else:
+        res = run_sync()
     print(json.dumps(res, ensure_ascii=False, indent=2))

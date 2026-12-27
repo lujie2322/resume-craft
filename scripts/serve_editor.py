@@ -125,13 +125,16 @@ def ai_filter_jobs(query: str, jobs: list, resume_text: str = "") -> dict:
     want_new = any(k in q for k in ["最新", "今日", "新开", "上新"])
     want_tracks = []
     track_kws = {
-        "销售/BD": ["销售", "BD", "商业化", "客户", "渠道", "银行"],
-        "运营/内容": ["运营", "内容", "社媒", "新媒体", "直播", "短视频", "投放", "AIGC"],
-        "市场/营销": ["市场", "营销", "品牌", "策划", "广告"],
-        "HR/职能": ["人力", "HR", "招聘", "职能", "行政"],
-        "管培/储干": ["管培", "培训生", "储备", "企管"],
-        "产品/项管": ["产品", "PM", "项目管理", "项管"],
-        "商分/金融": ["商分", "数据", "金融", "投资", "财务"],
+        "销售": ["销售", "BD", "商业化", "客户", "渠道", "采销", "大客户"],
+        "运营": ["运营", "内容", "社媒", "新媒体", "直播", "短视频", "电商", "用户增长"],
+        "市场": ["市场", "营销", "品牌", "策划", "广告", "公关", "PR", "投放"],
+        "职能": ["人力", "HR", "招聘", "职能", "行政", "法务", "财务", "会计"],
+        "管培": ["管培", "培训生", "储备", "企管", "TET", "MT"],
+        "产品": ["产品", "PM", "项目管理", "项管", "策划"],
+        "金融商分": ["商分", "数据", "金融", "投资", "银行", "券商", "咨询", "战略"],
+        "供应链": ["供应链", "采购", "物流", "仓储", "寻源"],
+        "设计": ["设计", "UI", "UX", "交互", "视觉", "美术", "编导"],
+        "技术": ["研发", "开发", "算法", "后端", "前端", "芯片", "硬件", "测试", "大模型"],
     }
     for tr, kws in track_kws.items():
         if any(k.lower() in q.lower() for k in kws):
@@ -144,10 +147,10 @@ def ai_filter_jobs(query: str, jobs: list, resume_text: str = "") -> dict:
     for job in jobs:
         if job.get("id") in dismissed_ids:
             continue
-        hay = f"{job.get('company','')} {job.get('industry','')} {job.get('roles','')} {job.get('city','')} {job.get('nature','')} {job.get('batch','')}".lower()
+        hay = f"{job.get('company','')} {job.get('sector','')} {job.get('industry','')} {job.get('roles','')} {job.get('city','')} {job.get('nature','')} {job.get('batch','')} {' '.join(job.get('jobFamilies') or [])}".lower()
         if any(mk in hay for mk in muted_kws):
             continue
-        tracks = job.get("tracks") or []
+        fams = job.get("jobFamilies") or job.get("tracks") or []
         score = 52
         reasons = []
 
@@ -161,42 +164,44 @@ def ai_filter_jobs(query: str, jobs: list, resume_text: str = "") -> dict:
 
         # City match
         if want_cities:
-            hit_c = [c for c in want_cities if c in (job.get("city") or "") or "全国" in (job.get("city") or "")]
+            job_cities = job.get("cities") or []
+            hit_c = [c for c in want_cities if c in job_cities or c in (job.get("city") or "") or "全国" in (job.get("city") or "")]
             if hit_c:
                 score += 16
                 reasons.append(f"地点命中 {'/'.join(hit_c[:2])}")
             elif q:
                 score -= 22
 
-        # Track match
+        # Job family match
         if want_tracks:
-            hit_t = [t for t in want_tracks if t in tracks]
+            hit_t = [t for t in want_tracks if t in fams]
             if hit_t:
                 score += 22
-                reasons.append(f"方向高度吻合 {'/'.join(hit_t[:2])}")
+                reasons.append(f"职类吻合 {'/'.join(hit_t[:2])}")
             else:
                 score -= 20
         elif job.get("bizFit"):
             score += 14
-            reasons.append(f"匹配商科方向 {'/'.join(tracks[:2])}")
+            reasons.append(f"匹配商科职类 {'/'.join(fams[:2])}")
 
-        # Nature & Batch
+        # Nature & Program
         if want_nature:
             if job.get("nature") in want_nature:
                 score += 14
                 reasons.append(f"符合{job.get('nature')}偏好")
             else:
                 score -= 18
+        progs = job.get("programs") or []
         if want_intern:
-            if "实习" in (job.get("batch") or "") or "实习" in (job.get("roles") or ""):
+            if "暑期实习" in progs or "日常实习" in progs or "实习" in (job.get("batch") or ""):
                 score += 16
-                reasons.append("开放实习批次")
+                reasons.append("开放实习通道")
             else:
                 score -= 16
         elif want_autumn:
-            if any(k in (job.get("batch") or "") for k in ["秋招", "春招", "校招"]):
+            if "校招全职" in progs or any(k in (job.get("batch") or "") for k in ["秋招", "春招", "校招"]):
                 score += 10
-                reasons.append("校招正式批")
+                reasons.append("27届校招全职")
 
         if want_new and job.get("isNewToday"):
             score += 12

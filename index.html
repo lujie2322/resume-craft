@@ -303,16 +303,16 @@
       <a class="p-row" href="/jobs/index.html?q=${encodeURIComponent(j.company)}">
         <div class="p-left">
           <div class="p-comp">
-            <span>${esc(j.company)}</span>
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(j.companyDisplay || j.company)}</span>
             <span class="tag">${esc(j.nature || '企业')}</span>
             ${j.isWlb ? '<span class="tag tag-ok">955·WLB</span>' : ''}
             ${j.code ? `<span class="tag tag-accent">内推码 ${esc(j.code)}</span>` : ''}
           </div>
-          <div class="p-roles">${esc(j.roles)}</div>
+          <div class="p-roles">${esc(j.rolesDisplay || j.roles)}</div>
         </div>
-        <div class="p-right num">
-          <span>${esc(j.city)}</span>
-          <span>开始 ${esc(j.startDate || j.updated || '-')}</span>
+        <div class="p-right num" style="white-space:nowrap;">
+          <span>${esc(j.cityDisplay || j.city)}</span>
+          <span>${esc(j.programLabel || '27届校招')}</span>
           <span>截止 ${esc(j.deadline || '招满即止')}</span>
         </div>
       </a>
