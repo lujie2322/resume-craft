@@ -45,13 +45,13 @@
     padding: 3px;
     border-radius: 9px;
     border: 1px solid var(--border);
-    gap: 2px;
+    gap: 3px;
     flex-shrink: 0;
   }
   .prog-tab {
     height: 28px;
-    padding: 0 11px;
-    border: none;
+    padding: 0 10px;
+    border: 1px solid transparent;
     background: transparent;
     border-radius: 6px;
     font-size: 12.5px;
@@ -65,15 +65,24 @@
     align-items: center;
     gap: 5px;
   }
-  .prog-tab:hover { color: var(--ink-1); }
+  .prog-tab:hover { color: var(--ink-1); background: rgba(255, 255, 255, 0.55); }
   .prog-tab.active {
-    background: var(--surface);
-    color: var(--ink-1);
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
     font-weight: 600;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.08);
+  }
+  .prog-tab[data-prog="all"].active {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--ink-1);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
   }
   .prog-tab .pt-n { font-size: 11px; color: var(--ink-4); font-weight: 500; }
   .prog-tab.active .pt-n { color: var(--accent); font-weight: 600; }
+  .prog-tab[data-prog="all"].active .pt-n { color: var(--accent); }
+  .prog-sep { width: 1px; height: 16px; background: var(--border-strong); margin: 0 2px; flex-shrink: 0; opacity: 0.7; }
 
   .cmd-right {
     display: flex;
@@ -183,9 +192,20 @@
     transition: all 0.14s;
   }
   .fam-pill:hover { background: var(--surface-subtle); color: var(--ink-1); }
-  .fam-pill.active { background: var(--ink-1); color: #fff; font-weight: 600; }
+  .fam-pill.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .fam-pill[data-fam=""].active {
+    background: var(--ink-1);
+    border-color: var(--ink-1);
+    color: #fff;
+  }
   .fam-pill .fp-c { font-size: 11px; color: var(--ink-4); font-weight: 500; }
-  .fam-pill.active .fp-c { color: rgba(255, 255, 255, 0.72); }
+  .fam-pill.active .fp-c { color: var(--accent); }
+  .fam-pill[data-fam=""].active .fp-c { color: rgba(255, 255, 255, 0.72); }
 
   /* Row 2.5: 2nd-Level Sub-Role Drilldown Bar (38px) */
   .subrole-bar {
@@ -1211,7 +1231,7 @@
   <!-- Row 1: Big-Tech Program Switcher + Search + Sort -->
   <div class="cmd-bar">
     <div class="cmd-left">
-      <button class="btn btn-sm" id="btnToggleFilter" title="展开/收起左侧筛选栏">
+      <button class="btn btn-sm" id="btnToggleFilter" aria-label="展开或收起左侧筛选栏">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
         <span>筛选</span>
       </button>
@@ -1221,6 +1241,7 @@
         <button class="prog-tab" data-prog="暑期实习">暑期实习 <span class="pt-n num" id="cntProgSummer"></span></button>
         <button class="prog-tab" data-prog="日常实习">日常实习 <span class="pt-n num" id="cntProgDaily"></span></button>
         <button class="prog-tab" data-prog="管培专项">管培专项 <span class="pt-n num" id="cntProgMT"></span></button>
+        <span class="prog-sep" aria-hidden="true"></span>
         <button class="prog-tab" data-prog="内推直达">内推码 <span class="pt-n num" id="cntProgRef"></span></button>
       </div>
     </div>
@@ -1576,7 +1597,7 @@ const PRESET_VIEWS = [
   { id: 'preset_wlb', name: '外企 / WLB 商科', color: '#10b981', preset: true, state: { onlyBiz: true, onlyF500: true, groupByCompany: true } },
   { id: 'preset_ref', name: '带内推码 · 商科', color: '#2563eb', preset: true, state: { onlyBiz: true, onlyCode: true } },
   { id: 'preset_urgent', name: '30天内急截 · 商科', color: '#f59e0b', preset: true, state: { onlyBiz: true, onlyUrgent: true, sort: 'deadline' } },
-  { id: 'preset_mt', name: '27届 管培生专项', color: '#8b5cf6', preset: true, state: { onlyBiz: true, program: '管培专项', groupByCompany: true } },
+  { id: 'preset_mt', name: '27届 管培生专项', color: '#8b5cf6', preset: true, state: { onlyBiz: true, programs: ['管培专项'], groupByCompany: true } },
 ];
 
 let ALL_JOBS = [];
@@ -1591,12 +1612,12 @@ let CURRENT_PAGE = 1;
 let SHOW_ALL_SECTORS = false;
 
 const STATE = {
-  program: 'all',
-  family: '',
-  subRole: '',
-  sector: '',
-  nature: '',
-  cities: [],
+  programs: [],       // multi-select: ['校招全职', '暑期实习', '日常实习', '管培专项'] (OR)
+  families: [],       // multi-select 1st-level job families (OR)
+  subRoles: [],       // multi-select 2nd-level sub-roles (OR)
+  sectors: [],        // multi-select industries (OR)
+  natures: [],        // multi-select company natures (OR)
+  cities: [],         // multi-select cities (OR)
   includeNational: false,
   source: 'all',
   granularity: 'all',
@@ -1731,21 +1752,33 @@ function matchesWithState(j, st, qStr = '', ignore = {}) {
     if (d === null || d < 0 || d > 30) return false;
   }
   if (!ignore.onlyApplied && st.onlyApplied && (!TRACKER[j.id] || TRACKER[j.id] === '未投递')) return false;
-  if (!ignore.program && st.program && st.program !== 'all') {
-    if (st.program === '内推直达') {
-      if (!j.code) return false;
-    } else if (!(j.programs || []).includes(st.program)) {
-      return false;
+
+  if (!ignore.program) {
+    const selProgs = Array.isArray(st.programs) ? st.programs : (st.program && st.program !== 'all' ? [st.program] : []);
+    if (selProgs.length) {
+      const jp = j.programs || [];
+      const hasRefFilter = selProgs.includes('内推直达');
+      const pureProgs = selProgs.filter(p => p !== '内推直达');
+      if (hasRefFilter && !j.code) return false;
+      if (pureProgs.length && !pureProgs.some(p => jp.includes(p))) return false;
     }
   }
-  if (!ignore.family && st.family) {
-    if (!(j.jobFamilies || []).includes(st.family)) return false;
+  if (!ignore.family) {
+    const selFams = Array.isArray(st.families) ? st.families : (st.family ? [st.family] : []);
+    if (selFams.length && !selFams.some(f => (j.jobFamilies || []).includes(f))) return false;
   }
-  if (!ignore.subRole && st.subRole) {
-    if (!(j.subRoles || []).includes(st.subRole)) return false;
+  if (!ignore.subRole) {
+    const selSubs = Array.isArray(st.subRoles) ? st.subRoles : (st.subRole ? [st.subRole] : []);
+    if (selSubs.length && !selSubs.some(sr => (j.subRoles || []).includes(sr))) return false;
   }
-  if (!ignore.sector && st.sector && j.sector !== st.sector) return false;
-  if (!ignore.nature && st.nature && j.nature !== st.nature) return false;
+  if (!ignore.sector) {
+    const selSecs = Array.isArray(st.sectors) ? st.sectors : (st.sector ? [st.sector] : []);
+    if (selSecs.length && !selSecs.includes(j.sector)) return false;
+  }
+  if (!ignore.nature) {
+    const selNats = Array.isArray(st.natures) ? st.natures : (st.nature ? [st.nature] : []);
+    if (selNats.length && !selNats.includes(j.nature)) return false;
+  }
   if (!ignore.city) {
     const selCities = Array.isArray(st.cities) ? st.cities : (st.city ? [st.city] : []);
     if (selCities.length) {
@@ -1785,7 +1818,7 @@ function renderFamilyBar() {
   bar.innerHTML = '<span class="fam-label">职类</span>' + JOB_TAXONOMY.map(item => {
     const useFull = STATE.onlyBiz && (item.key === '技术' || item.key === '医疗教育');
     const cnt = item.key ? ((useFull ? fullCounts[item.key] : counts[item.key]) || 0) : pool.length;
-    const active = STATE.family === item.key ? 'active' : '';
+    const active = item.key === '' ? (STATE.families.length === 0 ? 'active' : '') : (STATE.families.includes(item.key) ? 'active' : '');
     return `<button class="fam-pill ${active}" data-fam="${esc(item.key)}">
       <span>${esc(item.label)}</span>
       <span class="fp-c num">${cnt.toLocaleString()}</span>
@@ -1795,29 +1828,49 @@ function renderFamilyBar() {
   bar.querySelectorAll('.fam-pill').forEach(btn => {
     btn.onclick = () => {
       const fam = btn.dataset.fam;
-      STATE.family = fam;
-      STATE.subRole = '';
-      if ((fam === '技术' || fam === '医疗教育' || fam === '设计') && STATE.onlyBiz) {
-        STATE.onlyBiz = false;
-        document.getElementById('chkBiz').checked = false;
-        toast(`已切换到「${btn.firstElementChild.textContent}」，自动取消「仅看商科」`);
+      ACTIVE_VIEW_ID = '';
+      if (!fam) {
+        STATE.families = [];
+        STATE.subRoles = [];
+      } else if (STATE.families.includes(fam)) {
+        STATE.families = STATE.families.filter(x => x !== fam);
+        // Remove sub-roles belonging only to removed family
+        const allowedSubs = new Set(JOB_TAXONOMY.filter(x => STATE.families.includes(x.key)).flatMap(x => x.subs));
+        STATE.subRoles = STATE.subRoles.filter(s => allowedSubs.has(s));
+      } else {
+        STATE.families = [...STATE.families, fam];
+        if ((fam === '技术' || fam === '医疗教育' || fam === '设计') && STATE.onlyBiz) {
+          STATE.onlyBiz = false;
+          document.getElementById('chkBiz').checked = false;
+          toast(`已加入「${btn.firstElementChild.textContent}」，自动取消「仅看商科」`);
+        }
       }
       applyFilters(true);
     };
   });
 
+  // Aggregate 2nd-level Sub-Roles across ALL selected job families (multi-select!)
   const subBar = document.getElementById('subroleBar');
-  const currentTax = JOB_TAXONOMY.find(x => x.key === STATE.family);
-  if (currentTax && currentTax.subs.length) {
+  const selectedTaxes = JOB_TAXONOMY.filter(x => STATE.families.includes(x.key) && x.subs.length);
+  const allSubs = Array.from(new Set(selectedTaxes.flatMap(x => x.subs)));
+  if (allSubs.length) {
     const famPool = ALL_JOBS.filter(j => matchesBase(j, { subRole: true }));
     const subCnt = {};
     for (const j of famPool) for (const sr of (j.subRoles || [])) subCnt[sr] = (subCnt[sr] || 0) + 1;
     subBar.classList.add('show');
+    const allLabel = selectedTaxes.length === 1 ? `全部${selectedTaxes[0].label}` : `全部已选 (${selectedTaxes.length}类)`;
     subBar.innerHTML = `<span class="fam-label">细分方向</span>
-      <button class="sub-chip ${STATE.subRole === '' ? 'active' : ''}" data-sub="">全部${esc(currentTax.label)} <span class="num">${famPool.length.toLocaleString()}</span></button>` +
-      currentTax.subs.map(s => `<button class="sub-chip ${STATE.subRole === s ? 'active' : ''}" data-sub="${esc(s)}">${esc(s)} <span class="num">${(subCnt[s] || 0).toLocaleString()}</span></button>`).join('');
+      <button class="sub-chip ${STATE.subRoles.length === 0 ? 'active' : ''}" data-sub="">${esc(allLabel)} <span class="num">${famPool.length.toLocaleString()}</span></button>` +
+      allSubs.map(s => `<button class="sub-chip ${STATE.subRoles.includes(s) ? 'active' : ''}" data-sub="${esc(s)}">${esc(s)} <span class="num">${(subCnt[s] || 0).toLocaleString()}</span></button>`).join('');
     subBar.querySelectorAll('.sub-chip').forEach(b => {
-      b.onclick = () => { STATE.subRole = b.dataset.sub; applyFilters(true); };
+      b.onclick = () => {
+        const sub = b.dataset.sub;
+        ACTIVE_VIEW_ID = '';
+        if (!sub) STATE.subRoles = [];
+        else if (STATE.subRoles.includes(sub)) STATE.subRoles = STATE.subRoles.filter(x => x !== sub);
+        else STATE.subRoles = [...STATE.subRoles, sub];
+        applyFilters(true);
+      };
     });
   } else {
     subBar.classList.remove('show');
@@ -1834,12 +1887,14 @@ function renderSectorFacet() {
   }
   const ordered = ALL_SECTORS.slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0));
   const visible = SHOW_ALL_SECTORS ? ordered : ordered.slice(0, 7);
-  if (STATE.sector && !visible.includes(STATE.sector)) visible.unshift(STATE.sector);
+  for (const s of STATE.sectors) {
+    if (!visible.includes(s)) visible.unshift(s);
+  }
 
   const listEl = document.getElementById('sectorList');
   listEl.innerHTML = visible.map(sec => {
     const c = counts[sec] || 0;
-    const act = STATE.sector === sec ? 'active' : '';
+    const act = STATE.sectors.includes(sec) ? 'active' : '';
     return `<button class="sec-row ${act}" data-sec="${esc(sec)}" title="${esc(sec)}">
       <span class="sec-row-name">${esc(SECTOR_SHORT[sec] || sec)}</span>
       <span class="sec-row-cnt num">${c.toLocaleString()}</span>
@@ -1847,19 +1902,25 @@ function renderSectorFacet() {
   }).join('');
 
   listEl.querySelectorAll('.sec-row').forEach(b => {
-    b.onclick = () => { STATE.sector = STATE.sector === b.dataset.sec ? '' : b.dataset.sec; applyFilters(true); };
+    b.onclick = () => {
+      ACTIVE_VIEW_ID = '';
+      const s = b.dataset.sec;
+      STATE.sectors = STATE.sectors.includes(s) ? STATE.sectors.filter(x => x !== s) : [...STATE.sectors, s];
+      applyFilters(true);
+    };
   });
-  document.getElementById('clrSector').style.display = STATE.sector ? 'inline' : 'none';
+  document.getElementById('clrSector').style.display = STATE.sectors.length ? 'inline' : 'none';
   document.getElementById('btnToggleSectors').textContent = SHOW_ALL_SECTORS ? '收起行业 ▴' : `展开全部 ${ALL_SECTORS.length} 个行业 ▾`;
 }
 
 function renderActiveChips() {
   const chips = [];
-  if (STATE.program !== 'all') chips.push({ k: 'program', label: STATE.program });
-  if (STATE.family) chips.push({ k: 'family', label: STATE.family });
-  if (STATE.subRole) chips.push({ k: 'subRole', label: STATE.subRole });
-  if (STATE.sector) chips.push({ k: 'sector', label: SECTOR_SHORT[STATE.sector] || STATE.sector });
-  if (STATE.nature) chips.push({ k: 'nature', label: STATE.nature });
+  for (const p of STATE.programs) chips.push({ k: 'prog_one', val: p, label: p === '校招全职' ? '27届校招' : p });
+  if (STATE.onlyCode) chips.push({ k: 'onlyCode', label: '带内推码' });
+  for (const f of STATE.families) chips.push({ k: 'fam_one', val: f, label: f });
+  for (const sr of STATE.subRoles) chips.push({ k: 'sub_one', val: sr, label: sr });
+  for (const s of STATE.sectors) chips.push({ k: 'sec_one', val: s, label: SECTOR_SHORT[s] || s });
+  for (const n of STATE.natures) chips.push({ k: 'nat_one', val: n, label: n });
   for (const c of STATE.cities) chips.push({ k: 'city_one', val: c, label: c });
   if (STATE.onlyRecent7d) chips.push({ k: 'onlyRecent7d', label: '近7天新开' });
   if (STATE.source !== 'all') chips.push({ k: 'source', label: STATE.source === 'my_sheet' ? '我的表格' : '开源池' });
@@ -1870,15 +1931,22 @@ function renderActiveChips() {
   el.querySelectorAll('.a-chip').forEach(b => {
     b.onclick = () => {
       const k = b.dataset.k;
+      const v = b.dataset.v;
       ACTIVE_VIEW_ID = '';
-      if (k === 'program') STATE.program = 'all';
-      else if (k === 'family') { STATE.family = ''; STATE.subRole = ''; }
-      else if (k === 'subRole') STATE.subRole = '';
-      else if (k === 'city_one') STATE.cities = STATE.cities.filter(x => x !== b.dataset.v);
+      if (k === 'prog_one') STATE.programs = STATE.programs.filter(x => x !== v);
+      else if (k === 'onlyCode') STATE.onlyCode = false;
+      else if (k === 'fam_one') {
+        STATE.families = STATE.families.filter(x => x !== v);
+        const allowedSubs = new Set(JOB_TAXONOMY.filter(x => STATE.families.includes(x.key)).flatMap(x => x.subs));
+        STATE.subRoles = STATE.subRoles.filter(s => allowedSubs.has(s));
+      }
+      else if (k === 'sub_one') STATE.subRoles = STATE.subRoles.filter(x => x !== v);
+      else if (k === 'sec_one') STATE.sectors = STATE.sectors.filter(x => x !== v);
+      else if (k === 'nat_one') STATE.natures = STATE.natures.filter(x => x !== v);
+      else if (k === 'city_one') STATE.cities = STATE.cities.filter(x => x !== v);
       else if (k === 'onlyRecent7d') STATE.onlyRecent7d = false;
       else if (k === 'source') STATE.source = 'all';
       else if (k === 'granularity') STATE.granularity = 'all';
-      else STATE[k] = '';
       syncControlUI();
       applyFilters(true);
     };
@@ -1974,14 +2042,19 @@ function renderCityModal() {
 }
 
 function syncControlUI() {
-  document.querySelectorAll('#progTabs .prog-tab').forEach(b => b.classList.toggle('active', b.dataset.prog === STATE.program));
-  document.querySelectorAll('#natureGrid .f-pill').forEach(b => b.classList.toggle('active', b.dataset.val === STATE.nature));
+  document.querySelectorAll('#progTabs .prog-tab').forEach(b => {
+    const p = b.dataset.prog;
+    if (p === 'all') b.classList.toggle('active', STATE.programs.length === 0 && !STATE.onlyCode);
+    else if (p === '内推直达') b.classList.toggle('active', STATE.onlyCode);
+    else b.classList.toggle('active', STATE.programs.includes(p));
+  });
+  document.querySelectorAll('#natureGrid .f-pill').forEach(b => b.classList.toggle('active', STATE.natures.includes(b.dataset.val)));
   document.querySelectorAll('#cityGrid .f-pill').forEach(b => b.classList.toggle('active', STATE.cities.includes(b.dataset.val)));
   document.querySelectorAll('#srcSeg .mini-seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === STATE.source));
   document.querySelectorAll('#granSeg .mini-seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === STATE.granularity));
   document.querySelectorAll('#viewSwitch .v-btn').forEach(b => b.classList.toggle('active', b.dataset.view === STATE.viewMode));
   document.getElementById('btnGroupCompany').classList.toggle('active', STATE.groupByCompany);
-  document.getElementById('clrNature').style.display = STATE.nature ? 'inline' : 'none';
+  document.getElementById('clrNature').style.display = STATE.natures.length ? 'inline' : 'none';
   document.getElementById('clrCity').style.display = STATE.cities.length ? 'inline' : 'none';
   document.getElementById('citySelCount').textContent = STATE.cities.length ? `(${STATE.cities.length})` : '';
 
@@ -2015,10 +2088,10 @@ function getAllSavedViews() {
 function suggestViewName() {
   const parts = [];
   if (STATE.cities.length) parts.push(STATE.cities.slice(0, 2).join('/'));
-  if (STATE.nature) parts.push(STATE.nature);
-  if (STATE.sector) parts.push((SECTOR_SHORT[STATE.sector] || STATE.sector).split(' ')[0]);
-  if (STATE.family) parts.push(STATE.family);
-  if (STATE.program !== 'all') parts.push(STATE.program);
+  if (STATE.natures.length) parts.push(STATE.natures.slice(0, 2).join('/'));
+  if (STATE.sectors.length) parts.push((SECTOR_SHORT[STATE.sectors[0]] || STATE.sectors[0]).split(' ')[0]);
+  if (STATE.families.length) parts.push(STATE.families.slice(0, 2).join('/'));
+  if (STATE.programs.length) parts.push(STATE.programs.slice(0, 2).join('/'));
   if (STATE.onlyF500) parts.push('500强WLB');
   if (STATE.onlyCode) parts.push('内推');
   if (STATE.onlyRecent7d) parts.push('近7天');
@@ -2031,7 +2104,7 @@ function applySavedView(view) {
   if (ACTIVE_VIEW_ID === view.id) {
     ACTIVE_VIEW_ID = '';
     Object.assign(STATE, {
-      program: 'all', family: '', subRole: '', sector: '', nature: '', cities: [], includeNational: false,
+      programs: [], families: [], subRoles: [], sectors: [], natures: [], cities: [], includeNational: false,
       source: 'all', granularity: 'all', groupByCompany: false,
       onlyBiz: true, onlyRecent7d: false, onlyF500: false, onlyCode: false, onlyUrgent: false, onlyApplied: false, sort: 'smart',
     });
@@ -2041,12 +2114,20 @@ function applySavedView(view) {
   }
   ACTIVE_VIEW_ID = view.id;
   const vs = view.state || {};
+  const loadedPrograms = Array.isArray(vs.programs) ? [...vs.programs] : (vs.program && vs.program !== 'all' ? [vs.program] : []);
+  const loadedFamilies = Array.isArray(vs.families) ? [...vs.families] : (vs.family ? [vs.family] : []);
+  const loadedSubs = Array.isArray(vs.subRoles) ? [...vs.subRoles] : (vs.subRole ? [vs.subRole] : []);
+  const loadedSectors = Array.isArray(vs.sectors) ? [...vs.sectors] : (vs.sector ? [vs.sector] : []);
+  const loadedNatures = Array.isArray(vs.natures) ? [...vs.natures] : (vs.nature ? [vs.nature] : []);
   const loadedCities = Array.isArray(vs.cities) ? [...vs.cities] : (vs.city ? [vs.city] : []);
   Object.assign(STATE, {
-    program: 'all', family: '', subRole: '', sector: '', nature: '', cities: [], includeNational: false,
+    programs: [], families: [], subRoles: [], sectors: [], natures: [], cities: [], includeNational: false,
     source: 'all', granularity: 'all', groupByCompany: false,
     onlyBiz: false, onlyRecent7d: false, onlyF500: false, onlyCode: false, onlyUrgent: false, onlyApplied: false, sort: 'smart',
-  }, vs, { cities: loadedCities });
+  }, vs, {
+    programs: loadedPrograms, families: loadedFamilies, subRoles: loadedSubs,
+    sectors: loadedSectors, natures: loadedNatures, cities: loadedCities,
+  });
   document.getElementById('searchInput').value = view.query || '';
   AI_SCORES = null;
   document.getElementById('aiBanner').classList.remove('show');
@@ -2732,10 +2813,14 @@ async function boot() {
     STATE.onlyBiz = false;
   }
   if (params.get('fam')) {
-    STATE.family = params.get('fam');
-    if (['技术', '医疗教育', '设计'].includes(STATE.family)) STATE.onlyBiz = false;
+    STATE.families = params.get('fam').split(',').map(s => s.trim()).filter(Boolean);
+    if (STATE.families.some(f => ['技术', '医疗教育', '设计'].includes(f))) STATE.onlyBiz = false;
   }
-  if (params.get('prog')) STATE.program = params.get('prog');
+  if (params.get('prog')) {
+    const ps = params.get('prog').split(',').map(s => s.trim()).filter(Boolean);
+    if (ps.includes('内推直达')) STATE.onlyCode = true;
+    STATE.programs = ps.filter(p => p !== 'all' && p !== '内推直达');
+  }
   if (params.get('city')) STATE.cities = params.get('city').split(',').map(s => s.trim()).filter(Boolean);
 
   // Wire Controls
@@ -2745,16 +2830,35 @@ async function boot() {
   document.getElementById('drawerBackdrop').onclick = closeDrawer;
 
   document.querySelectorAll('#progTabs .prog-tab').forEach(b => {
-    b.onclick = () => { STATE.program = b.dataset.prog; applyFilters(true); };
+    b.onclick = () => {
+      const p = b.dataset.prog;
+      ACTIVE_VIEW_ID = '';
+      if (p === 'all') {
+        STATE.programs = [];
+        STATE.onlyCode = false;
+      } else if (p === '内推直达') {
+        STATE.onlyCode = !STATE.onlyCode;
+      } else if (STATE.programs.includes(p)) {
+        STATE.programs = STATE.programs.filter(x => x !== p);
+      } else {
+        STATE.programs = [...STATE.programs, p];
+      }
+      applyFilters(true);
+    };
   });
   document.querySelectorAll('#natureGrid .f-pill').forEach(b => {
-    b.onclick = () => { STATE.nature = STATE.nature === b.dataset.val ? '' : b.dataset.val; applyFilters(true); };
+    b.onclick = () => {
+      ACTIVE_VIEW_ID = '';
+      const v = b.dataset.val;
+      STATE.natures = STATE.natures.includes(v) ? STATE.natures.filter(x => x !== v) : [...STATE.natures, v];
+      applyFilters(true);
+    };
   });
   document.querySelectorAll('#cityGrid .f-pill').forEach(b => {
     b.onclick = () => toggleCity(b.dataset.val);
   });
-  document.getElementById('clrNature').onclick = () => { STATE.nature = ''; applyFilters(true); };
-  document.getElementById('clrSector').onclick = () => { STATE.sector = ''; applyFilters(true); };
+  document.getElementById('clrNature').onclick = () => { ACTIVE_VIEW_ID = ''; STATE.natures = []; applyFilters(true); };
+  document.getElementById('clrSector').onclick = () => { ACTIVE_VIEW_ID = ''; STATE.sectors = []; applyFilters(true); };
   document.getElementById('clrCity').onclick = () => { STATE.cities = []; applyFilters(true); if (CITY_MODAL_OPEN) renderCityModal(); };
   document.getElementById('btnOpenCityModal').onclick = openCityModal;
   document.getElementById('btnCloseCityModal').onclick = closeCityModal;
@@ -2827,8 +2931,8 @@ async function boot() {
     const name = (saveInput.value || '').trim();
     if (!name) return;
     const snap = {
-      program: STATE.program, family: STATE.family, subRole: STATE.subRole,
-      sector: STATE.sector, nature: STATE.nature, cities: [...STATE.cities], includeNational: STATE.includeNational,
+      programs: [...STATE.programs], families: [...STATE.families], subRoles: [...STATE.subRoles],
+      sectors: [...STATE.sectors], natures: [...STATE.natures], cities: [...STATE.cities], includeNational: STATE.includeNational,
       source: STATE.source, granularity: STATE.granularity, groupByCompany: STATE.groupByCompany,
       onlyBiz: STATE.onlyBiz, onlyRecent7d: STATE.onlyRecent7d, onlyF500: STATE.onlyF500,
       onlyCode: STATE.onlyCode, onlyUrgent: STATE.onlyUrgent, onlyApplied: STATE.onlyApplied, sort: STATE.sort,
@@ -2885,7 +2989,7 @@ async function boot() {
   document.getElementById('btnResetFilters').onclick = () => {
     ACTIVE_VIEW_ID = '';
     Object.assign(STATE, {
-      program: 'all', family: '', subRole: '', sector: '', nature: '', cities: [], includeNational: false,
+      programs: [], families: [], subRoles: [], sectors: [], natures: [], cities: [], includeNational: false,
       source: 'all', granularity: 'all', groupByCompany: false,
       onlyBiz: true, onlyRecent7d: false, onlyF500: false, onlyCode: false, onlyUrgent: false, onlyApplied: false, sort: 'smart',
     });
