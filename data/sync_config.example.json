@@ -17,6 +17,9 @@
   "tencentDocs": {
     "fileId": "",
     "clientId": "",
+    "clientSecret": "",
+    "refreshToken": "",
+    "openId": "",
     "accessToken": ""
   },
   "feeds": []

@@ -777,28 +777,92 @@ def parse_xlsx_bytes(raw_bytes: bytes, source_prefix: str = "导入Excel") -> tu
     return jobs_out, wiki_add, (", ".join(sheet_logs) if sheet_logs else "未识别有效数据")
 
 
-# ===== Channel 8: Official Tencent Docs OpenAPI Export (when authorized) =====
+# ===== Channel 8: Official Tencent Docs OpenAPI v2 (OAuth2 refresh_token + async-export) =====
+def _tdocs_refresh_token(client_id: str, client_secret: str, refresh_token: str) -> str:
+    qs = urllib.parse.urlencode({
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "grant_type": "refresh_token",
+        "refresh_token": refresh_token,
+    })
+    url = f"https://docs.qq.com/oauth/v2/token?{qs}"
+    data = json.loads(_http_get_bytes(url, 20).decode("utf-8", errors="ignore"))
+    return (data.get("access_token") or "").strip()
+
+
 def sync_tencent_docs_api(cfg: dict) -> tuple:
+    """
+    Official Tencent Docs OpenAPI v2 automated export pipeline:
+      1. Auto-refresh access_token via refresh_token (1-year TTL) when client_id + client_secret + refresh_token are set.
+      2. POST /openapi/drive/v2/files/{fileID}/async-export -> operationID
+      3. Poll GET /openapi/drive/v2/files/{fileID}/export-progress?operationID=... -> download .xlsx
+      4. Parse ALL sheets via zero-dependency parse_xlsx_bytes() -> jobs_db + wiki_db.
+    """
+    import time as _time
+
     td = cfg.get("tencentDocs") or {}
     file_id = (td.get("fileId") or os.environ.get("TDOCS_FILE_ID") or "").strip()
-    token = (td.get("accessToken") or os.environ.get("TDOCS_ACCESS_TOKEN") or "").strip()
     client_id = (td.get("clientId") or os.environ.get("TDOCS_CLIENT_ID") or "").strip()
+    client_secret = (td.get("clientSecret") or os.environ.get("TDOCS_CLIENT_SECRET") or "").strip()
+    open_id = (td.get("openId") or os.environ.get("TDOCS_OPEN_ID") or "").strip()
+    refresh_token = (td.get("refreshToken") or os.environ.get("TDOCS_REFRESH_TOKEN") or "").strip()
+    token = (td.get("accessToken") or os.environ.get("TDOCS_ACCESS_TOKEN") or "").strip()
     wiki_add = {"interview_qa": [], "experiences": [], "directories": [], "guides": []}
-    if not (file_id and token):
-        return [], wiki_add, ""
+
+    if not file_id or not (token or (client_id and client_secret and refresh_token)):
+        return [], wiki_add, "腾讯文档官方 OpenAPI v2 未配置凭证（填入 Client-Id / Refresh-Token 即可每日自动异步导出）"
+
     try:
-        headers = {"Access-Token": token}
-        if client_id:
-            headers["Client-Id"] = client_id
-        # Official Tencent Docs OpenAPI export trigger
-        url = f"https://docs.qq.com/openapi/drive/v3/files/{file_id}:export?type=xlsx"
-        raw = _http_get_bytes(url, 30, headers=headers)
+        if client_id and client_secret and refresh_token:
+            refreshed = _tdocs_refresh_token(client_id, client_secret, refresh_token)
+            if refreshed:
+                token = refreshed
+        if not token:
+            return [], wiki_add, "腾讯文档 Token 刷新失败：请检查 client_id / client_secret / refresh_token"
+
+        headers = {"Access-Token": token, "Client-Id": client_id, "Content-Type": "application/json"}
+        if open_id:
+            headers["Open-Id"] = open_id
+
+        # Step 1: Trigger async export task
+        exp_url = f"https://docs.qq.com/openapi/drive/v2/files/{file_id}/async-export"
+        exp_req = urllib.request.Request(
+            exp_url,
+            data=json.dumps({"exportType": "xlsx"}).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        with urllib.request.urlopen(exp_req, timeout=25) as resp:
+            exp_res = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        op_id = (exp_res.get("data") or {}).get("operationID") or exp_res.get("operationID") or ""
+        if not op_id:
+            msg = exp_res.get("msg") or exp_res.get("message") or str(exp_res)[:120]
+            return [], wiki_add, f"腾讯文档异步导出发起失败(常见原因: 无该文档导出权限): {msg}"
+
+        # Step 2: Poll export progress up to 30s
+        dl_url = ""
+        prog_url = f"https://docs.qq.com/openapi/drive/v2/files/{file_id}/export-progress?operationID={urllib.parse.quote(op_id)}"
+        for _ in range(15):
+            _time.sleep(2)
+            prog = json.loads(_http_get_bytes(prog_url, 20, headers=headers).decode("utf-8", errors="ignore"))
+            pdata = prog.get("data") or prog
+            dl_url = pdata.get("url") or pdata.get("downloadURL") or pdata.get("downloadUrl") or ""
+            if dl_url:
+                break
+            if str(pdata.get("status", "")).lower() in ("failed", "error"):
+                return [], wiki_add, f"腾讯文档导出任务失败: {pdata}"
+
+        if not dl_url:
+            return [], wiki_add, "腾讯文档异步导出超时，请稍后重试"
+
+        # Step 3: Download .xlsx and parse ALL sheets (jobs + wiki)
+        raw = _http_get_bytes(dl_url, 40)
         if raw[:2] == b"PK":
-            jobs_out, w_add, summary = parse_xlsx_bytes(raw, "腾讯文档·API")
-            return jobs_out, w_add, f"腾讯文档官方 API 同步成功: {summary}"
-        return [], wiki_add, "腾讯文档 OpenAPI 返回非 xlsx（请确认 Access-Token 与文件导出权限）"
+            jobs_out, w_add, summary = parse_xlsx_bytes(raw, "我的腾讯文档·API")
+            return jobs_out, w_add, f"腾讯文档 OpenAPI v2 同步成功: {summary}"
+        return [], wiki_add, "腾讯文档导出文件非标准 xlsx 格式"
     except Exception as exc:
-        return [], wiki_add, f"腾讯文档 OpenAPI 跳过: {exc}"
+        return [], wiki_add, f"腾讯文档 OpenAPI v2 异常: {exc}"
 
 
 def parse_tabular_text(text: str, source_label: str) -> list:

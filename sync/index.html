@@ -222,8 +222,38 @@
       <label class="drop-zone" id="dropZone">
         <input type="file" id="fileInput" accept=".xlsx,.csv,.tsv,.json" style="display:none;" />
         <strong>点击选择或拖拽 `.xlsx` / `.csv` 表格到这里</strong>
-        <span>可一次性解析整本腾讯文档或飞书导出的多标签页工作簿（秒级入库去重）</span>
+        <span>WorkBuddy 或手动导出的整本多标签页工作簿直接拖进来，秒级全量入库 + 自动分流资料页</span>
       </label>
+
+      <div style="padding-top:12px;border-top:1px solid #f1f3f5;">
+        <div style="font-size:13px;font-weight:700;margin-bottom:10px;">或配置腾讯文档开放平台 OpenAPI v2（OAuth2 自动续期 + 每日异步导出）</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>文档 File ID（链接 /sheet/ 后的字符）</label>
+            <input class="input" id="tdFileId" placeholder="例如 DS0JPSmtaZk5SUHdw" />
+          </div>
+          <div class="field">
+            <label>应用 Client-Id</label>
+            <input class="input" id="tdClientId" placeholder="docs.qq.com/open 应用 Client-Id" />
+          </div>
+          <div class="field">
+            <label>应用 Client-Secret</label>
+            <input class="input" id="tdClientSecret" type="password" placeholder="仅保存本机，自动刷新 30 天 access_token" />
+          </div>
+          <div class="field">
+            <label>授权 Refresh-Token（1 年有效期）</label>
+            <input class="input" id="tdRefreshToken" type="password" placeholder="OAuth2 授权一次获取，后端定时自动续期" />
+          </div>
+          <div class="field full">
+            <label>Open-Id（选填，部分 v2 导出接口需透传）</label>
+            <input class="input" id="tdOpenId" placeholder="授权用户的 Open-Id" />
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px;">
+          <button class="btn" id="btnSaveTd">保存腾讯文档 API</button>
+          <button class="btn btn-primary" id="btnSaveAndSyncTd">保存并同步腾讯文档</button>
+        </div>
+      </div>
 
       <div class="field">
         <label>或直接粘贴表格多行文本（Tab / 逗号分隔，自动识别表头）</label>
@@ -318,6 +348,13 @@ async function loadAll() {
   document.getElementById('fsAppToken').value = fs.appToken || '';
   document.getElementById('fsTableIds').value = Array.isArray(fs.tableIds) ? fs.tableIds.join(', ') : (fs.tableIds || '');
 
+  const td = CFG.tencentDocs || {};
+  document.getElementById('tdFileId').value = td.fileId || '';
+  document.getElementById('tdClientId').value = td.clientId || '';
+  document.getElementById('tdClientSecret').value = td.clientSecret || '';
+  document.getElementById('tdRefreshToken').value = td.refreshToken || '';
+  document.getElementById('tdOpenId').value = td.openId || '';
+
   MEM = await (await fetch('/api/memory', { cache: 'no-store' })).json();
   document.getElementById('memCities').value = (MEM.preferredCities || []).join(', ');
   document.getElementById('memMuted').value = (MEM.mutedKeywords || []).join(', ');
@@ -336,10 +373,18 @@ async function saveConfig() {
     tableIds: tids,
     maxPages: 30,
   };
+  CFG.tencentDocs = {
+    ...(CFG.tencentDocs || {}),
+    fileId: document.getElementById('tdFileId').value.trim(),
+    clientId: document.getElementById('tdClientId').value.trim(),
+    clientSecret: document.getElementById('tdClientSecret').value.trim(),
+    refreshToken: document.getElementById('tdRefreshToken').value.trim(),
+    openId: document.getElementById('tdOpenId').value.trim(),
+  };
   await fetch('/api/sync/config', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(CFG),
   });
-  toast('飞书配置已安全保存至本机');
+  toast('飞书与腾讯文档配置已安全保存至本机');
 }
 
 async function runSyncNow() {
@@ -383,6 +428,8 @@ async function uploadFile(file) {
 document.getElementById('btnRunSync').onclick = runSyncNow;
 document.getElementById('btnSaveCfg').onclick = saveConfig;
 document.getElementById('btnSaveAndSync').onclick = async () => { await saveConfig(); await runSyncNow(); };
+document.getElementById('btnSaveTd').onclick = saveConfig;
+document.getElementById('btnSaveAndSyncTd').onclick = async () => { await saveConfig(); await runSyncNow(); };
 
 const dz = document.getElementById('dropZone');
 const fi = document.getElementById('fileInput');

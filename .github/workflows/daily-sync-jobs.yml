@@ -1,10 +1,12 @@
-name: Daily Recruitment Sheet Auto-Sync
+name: Daily Recruitment Jobs & Wiki Auto-Sync (09:00 UTC+8)
 
 on:
   schedule:
-    # 每天北京时间 09:00 (UTC 01:00) 自动拉取最新飞书/腾讯文档招聘表并更新网站数据库
-    - cron: '0 1 * * *'
+    - cron: '0 1 * * *' # 09:00 Beijing Time daily
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   sync:
@@ -14,16 +16,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Run Resume-Craft Jobs Sync Engine
+      - name: Run Multi-Source Recruitment & Wiki Sync
         env:
           FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
           FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
           FEISHU_APP_TOKEN: ${{ secrets.FEISHU_APP_TOKEN }}
-        run: python3 scripts/sync_jobs.py
-      - name: Commit updated jobs_db.json if changed
+          TDOCS_FILE_ID: ${{ secrets.TDOCS_FILE_ID }}
+          TDOCS_CLIENT_ID: ${{ secrets.TDOCS_CLIENT_ID }}
+          TDOCS_CLIENT_SECRET: ${{ secrets.TDOCS_CLIENT_SECRET }}
+          TDOCS_REFRESH_TOKEN: ${{ secrets.TDOCS_REFRESH_TOKEN }}
+          TDOCS_OPEN_ID: ${{ secrets.TDOCS_OPEN_ID }}
+        run: |
+          python3 scripts/sync_jobs.py
+      - name: Commit Updated Jobs & Wiki DB
         run: |
           git config user.name "resume-craft-bot"
           git config user.email "bot@resume-craft.local"
-          git add data/jobs_db.json
-          git diff --cached --quiet || git commit -m "chore: daily auto-sync recruitment jobs $(date +'%Y-%m-%d')"
+          git add data/jobs_db.json data/wiki_db.json
+          git diff --staged --quiet || git commit -m "chore: daily auto-sync jobs & wiki ($(date +'%Y-%m-%d'))"
           git push
