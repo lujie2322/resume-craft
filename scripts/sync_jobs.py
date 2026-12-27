@@ -665,6 +665,9 @@ def parse_xlsx_bytes(raw_bytes: bytes, source_prefix: str = "导入Excel") -> tu
                 sheets.append((sname, path))
 
         for sname, spath in sheets:
+            # Skip expired historical archives and third-party exam-cheating plugin ads
+            if any(skip_k in sname for skip_k in ["已结束", "2025", "2026秋招", "线上考试AI"]):
+                continue
             # Parse hyperlinks for this sheet if available
             link_map = {}
             rel_path = spath.replace("worksheets/", "worksheets/_rels/") + ".rels"
@@ -682,8 +685,10 @@ def parse_xlsx_bytes(raw_bytes: bytes, source_prefix: str = "导入Excel") -> tu
                     link_map[ref] = h_rels[rid]
 
             rows = []
+            row_links = []
             for row_el in sroot.findall(".//m:sheetData/m:row", ns):
                 cells = {}
+                clinks = {}
                 max_c = 0
                 for c_el in row_el.findall("m:c", ns):
                     ref = c_el.attrib.get("r", "")
@@ -705,11 +710,12 @@ def parse_xlsx_bytes(raw_bytes: bytes, source_prefix: str = "导入Excel") -> tu
                             num = float(val)
                             if 43000 <= num <= 52000:
                                 val = normalize_date(num)
-                    if ref in link_map and not val.startswith("http"):
-                        val = f"{val} {link_map[ref]}".strip() if val else link_map[ref]
+                    if ref in link_map:
+                        clinks[cidx] = link_map[ref]
                     cells[cidx] = val.strip()
                 if cells:
                     rows.append([cells.get(i, "") for i in range(max_c)])
+                    row_links.append(clinks)
 
             if len(rows) < 2:
                 continue
@@ -721,21 +727,29 @@ def parse_xlsx_bytes(raw_bytes: bytes, source_prefix: str = "导入Excel") -> tu
             is_guide = any(k in sname for k in ["资料", "说明", "工具", "攻略", "教程"])
 
             if is_qa or is_exp or is_dir or is_guide:
-                hdr = rows[0]
                 cnt = 0
-                for r in rows[1:]:
+                for r_idx, r in enumerate(rows[1:], start=1):
                     non_empty = [x for x in r if x]
                     if not non_empty:
                         continue
-                    title = non_empty[0]
-                    body = "\n".join(
-                        f"- **{hdr[i] if i < len(hdr) and hdr[i] else f'项{i+1}'}**：{r[i]}"
-                        for i in range(len(r)) if r[i]
-                    )
+                    title = non_empty[0].replace("\n", " ").strip()
+                    if any(ad in "".join(non_empty) for ad in ["易查AI", "检测不了", "强制全屏幕"]):
+                        continue
+                    links_in_row = [u for u in row_links[r_idx].values() if u]
+                    body_parts = []
+                    for ci, cell_txt in enumerate(r):
+                        if not cell_txt:
+                            continue
+                        u = row_links[r_idx].get(ci, "")
+                        if u and u not in cell_txt:
+                            body_parts.append(f"- {cell_txt} ([点击打开]({u}))")
+                        else:
+                            body_parts.append(f"- {cell_txt}")
+                    body = "\n".join(body_parts)
                     if is_qa:
                         wiki_add["interview_qa"].append({
                             "id": f"xlsx_qa_{abs(hash(sname + title)) % 10**8}",
-                            "title": title[:120], "tag": f"表格·{sname[:10]}",
+                            "title": title[:120], "tag": f"我的表格·{sname[:10]}",
                             "source": f"{source_prefix}·{sname}", "summary": (non_empty[1] if len(non_empty) > 1 else body)[:90],
                             "content": body,
                         })
@@ -743,36 +757,134 @@ def parse_xlsx_bytes(raw_bytes: bytes, source_prefix: str = "导入Excel") -> tu
                         wiki_add["experiences"].append({
                             "id": f"xlsx_exp_{abs(hash(sname + title)) % 10**8}",
                             "company": title[:60], "role": non_empty[1][:40] if len(non_empty) > 1 else "综合岗",
-                            "round": "面经整理", "tag": f"表格·{sname[:10]}",
+                            "round": "面经整理", "tag": f"我的表格·{sname[:10]}",
                             "source": f"{source_prefix}·{sname}", "highlights": body[:100], "details": body,
                         })
                     elif is_dir:
-                        url_m = re.search(r"https?://\S+", " ".join(r))
+                        url_m = links_in_row[0] if links_in_row else (re.search(r"https?://\S+", " ".join(r)).group(0) if re.search(r"https?://\S+", " ".join(r)) else "")
                         wiki_add["directories"].append({
                             "name": title[:50], "nature": non_empty[1][:20] if len(non_empty) > 1 else "名企",
                             "wlb": False, "industry": non_empty[2][:20] if len(non_empty) > 2 else "综合",
                             "cities": "全国", "roles": "见官网", "timeline": "秋招/春招",
-                            "url": url_m.group(0) if url_m else "",
+                            "url": url_m,
                         })
                     else:
                         wiki_add["guides"].append({
-                            "id": f"xlsx_g_{abs(hash(sname + title)) % 10**8}",
-                            "title": title[:120], "tag": f"表格·{sname[:10]}",
+                            "id": f"xlsx_g_{abs(hash(sname + title + body[:30])) % 10**8}",
+                            "title": title[:100], "tag": f"我的表格·{sname[:8]}",
                             "source": f"{source_prefix}·{sname}", "content": body,
                         })
                     cnt += 1
                 if cnt:
                     sheet_logs.append(f"{sname}(资料 {cnt} 条)")
             else:
-                # Convert rows to TSV and parse with our smart header detector
-                buf = io.StringIO()
-                w = csv.writer(buf, delimiter="\t")
-                for r in rows:
-                    w.writerow(r)
-                parsed_jobs = parse_tabular_text(buf.getvalue(), f"{source_prefix}·{sname[:10]}")
-                jobs_out.extend(parsed_jobs)
-                if parsed_jobs:
-                    sheet_logs.append(f"{sname}(岗位 {len(parsed_jobs)} 条)")
+                # Smart direct extraction preserving separate announcementUrl (col K) & direct apply url (col L)
+                header_idx = -1
+                header = []
+                for ri, r in enumerate(rows[:8]):
+                    joined = "".join(r)
+                    if "公司名称" in joined or ("企业名称" in joined and "岗位" in joined):
+                        header_idx = ri
+                        header = [c.strip() for c in r]
+                        break
+
+                if header_idx >= 0 and "公司名称" in header and ("行业大类" in header or "内推码" in header):
+                    is_ref_sheet = "内推码" in header and "行业大类" not in header
+                    parsed_jobs = []
+                    for ri in range(header_idx + 1, len(rows)):
+                        r = rows[ri]
+                        lk = row_links[ri]
+                        def get_c(idx):
+                            return r[idx].strip() if idx < len(r) else ""
+
+                        if is_ref_sheet:
+                            # 内推信息汇总表: 更新日期 | 公司名称 | 岗位 | 工作地点 | 内推码 | 内推链接
+                            upd = get_c(0)
+                            comp = get_c(1)
+                            roles = get_c(2)
+                            city = get_c(3)
+                            code = get_c(4)
+                            raw_link_txt = get_c(5)
+                            url_m = re.search(r"https?://[^\s,，;；\"'<>]+", raw_link_txt)
+                            apply_url = lk.get(5) or (url_m.group(0) if url_m else DEFAULT_SOURCES["qq_url"])
+                            if not comp or comp in ("公司名称", "企业名称"):
+                                continue
+                            parsed_jobs.append({
+                                "id": f"qq_ref_{abs(hash(comp + code + roles[:20])) % 10**9}",
+                                "source": "我的腾讯表·内推",
+                                "company": comp,
+                                "industry": "内推直达",
+                                "nature": "企业",
+                                "batch": "实习/校招·内推",
+                                "roles": roles or "见内推链接",
+                                "city": city or "全国多地",
+                                "startDate": upd,
+                                "updated": upd or datetime.date.today().strftime("%Y-%m-%d"),
+                                "deadline": "招满即止",
+                                "code": code,
+                                "url": apply_url,
+                                "announcementUrl": "",
+                                "jdRaw": f"腾讯文档内推汇总表直达 · 内推码：{code}" if code else "腾讯文档内推汇总表直达",
+                            })
+                        else:
+                            # 2027实习+校招汇总表:
+                            # 0:序号 1:公司名称 2:行业大类 3:企业性质 4:批次 5:招聘岗位 6:招聘对象
+                            # 7:工作地点 8:更新时间 9:截止时间 10:官方公告(含URL) 11:投递方式(含URL) 12:内推码/备注
+                            seq = get_c(0)
+                            comp = get_c(1)
+                            if not comp or comp == "公司名称" or (seq and not seq.isdigit()):
+                                continue
+                            ind = get_c(2) or "综合"
+                            nat = get_c(3) or "企业"
+                            batch = get_c(4) or "27届校招"
+                            roles = get_c(5) or "校招在招岗位"
+                            target_edu = get_c(6).replace("\n", " ")
+                            city = get_c(7) or "全国多地"
+                            upd = get_c(8)
+                            dl = get_c(9) or "招满即止"
+                            ann_url = lk.get(10, "")
+                            apply_url = lk.get(11, "") or ann_url or DEFAULT_SOURCES["qq_url"]
+                            note = get_c(12)
+                            if note in ("\\", "/", "-", "无"):
+                                note = ""
+                            code_m = re.search(r"(?:内推码[：:\s]*)([A-Za-z0-9]{4,16})", note)
+                            code = code_m.group(1) if code_m else ""
+                            parsed_jobs.append({
+                                "id": f"qq_main_{seq or abs(hash(comp + roles[:24] + upd)) % 10**9}",
+                                "source": "我的腾讯表·27主表",
+                                "company": comp,
+                                "industry": ind,
+                                "nature": nat,
+                                "batch": batch,
+                                "roles": roles,
+                                "city": city,
+                                "startDate": upd,
+                                "updated": upd or datetime.date.today().strftime("%Y-%m-%d"),
+                                "deadline": dl,
+                                "education": target_edu,
+                                "code": code,
+                                "url": apply_url,
+                                "announcementUrl": ann_url if ann_url != apply_url else "",
+                                "jdRaw": " | ".join(x for x in [f"招聘对象:{target_edu}" if target_edu else "", f"备注:{note}" if note else ""] if x),
+                            })
+                    jobs_out.extend(parsed_jobs)
+                    if parsed_jobs:
+                        sheet_logs.append(f"{sname}(岗位 {len(parsed_jobs)} 条)")
+                else:
+                    # Fallback generic TSV header parser
+                    buf = io.StringIO()
+                    w = csv.writer(buf, delimiter="\t")
+                    for ri, r in enumerate(rows):
+                        lk = row_links[ri]
+                        merged_r = [
+                            (f"{c} {lk[ci]}".strip() if ci in lk and lk[ci] not in c else c)
+                            for ci, c in enumerate(r)
+                        ]
+                        w.writerow(merged_r)
+                    parsed_jobs = parse_tabular_text(buf.getvalue(), f"{source_prefix}·{sname[:10]}")
+                    jobs_out.extend(parsed_jobs)
+                    if parsed_jobs:
+                        sheet_logs.append(f"{sname}(岗位 {len(parsed_jobs)} 条)")
 
     return jobs_out, wiki_add, (", ".join(sheet_logs) if sheet_logs else "未识别有效数据")
 
@@ -1022,7 +1134,7 @@ def merge_jobs(existing: list, incoming: list, today_str: str = "", wlb_names: s
         if k in by_key:
             old = by_key[k]
             changed = False
-            for fld in ("startDate", "deadline", "updated", "url", "code", "jdRaw", "city", "education", "salary", "major", "writtenTest"):
+            for fld in ("startDate", "deadline", "updated", "url", "announcementUrl", "code", "jdRaw", "city", "education", "salary", "major", "writtenTest"):
                 if inc.get(fld) and inc.get(fld) not in ("尽快投递", "招满即止", "全国多地") and inc.get(fld) != old.get(fld):
                     old[fld] = inc[fld]
                     changed = True
@@ -1182,6 +1294,64 @@ def run_sync(enable_open_sources: bool = True) -> dict:
         "bizFitCount": stats["bizFit"],
         "logs": logs,
     }
+
+
+def ingest_webhook_payload(payload: dict) -> dict:
+    """
+    Compatible with WorkBuddy's sync_to_website.py & external scheduled pushers.
+    Accepts {"records": [...], "source": "...", "synced_at": "..."} or {"jobs": [...]}.
+    """
+    raw_recs = payload.get("records") or payload.get("jobs") or []
+    src_label = payload.get("source") or "我的腾讯表·Webhook推送"
+    incoming = []
+    for r in raw_recs:
+        if not isinstance(r, dict):
+            continue
+        comp = (r.get("公司名称") or r.get("company") or "").strip()
+        if not comp:
+            continue
+        ann_url = (r.get("官方公告URL") or r.get("announcementUrl") or "").strip()
+        apply_url = (r.get("投递方式URL") or r.get("url") or ann_url or DEFAULT_SOURCES["qq_url"]).strip()
+        upd = (r.get("更新时间") or r.get("updated") or r.get("startDate") or "").strip()
+        edu = (r.get("招聘对象") or r.get("education") or "").replace("\n", " ").strip()
+        note = (r.get("内推码/备注") or r.get("投递方式") or r.get("jdRaw") or "").strip()
+        if note in ("\\", "/", "-"):
+            note = ""
+        code = (r.get("内推码") or r.get("code") or "").strip()
+        if not code and note:
+            cm = re.search(r"(?:内推码[：:\s]*)([A-Za-z0-9]{4,16})", note)
+            code = cm.group(1) if cm else ""
+        incoming.append({
+            "id": f"wh_{r.get('序号') or abs(hash(comp + str(r.get('招聘岗位') or r.get('roles') or '')[:24])) % 10**9}",
+            "source": src_label,
+            "company": comp,
+            "industry": (r.get("行业大类") or r.get("industry") or "综合").strip(),
+            "nature": (r.get("企业性质") or r.get("nature") or "企业").strip(),
+            "batch": (r.get("批次") or r.get("batch") or "27届校招").strip(),
+            "roles": (r.get("招聘岗位") or r.get("roles") or "校招在招岗位").strip(),
+            "city": (r.get("工作地点") or r.get("city") or "全国多地").strip(),
+            "startDate": upd,
+            "updated": upd or datetime.date.today().strftime("%Y-%m-%d"),
+            "deadline": (r.get("截止时间") or r.get("deadline") or "招满即止").strip(),
+            "education": edu,
+            "code": code,
+            "url": apply_url,
+            "announcementUrl": ann_url if ann_url != apply_url else "",
+            "jdRaw": " | ".join(x for x in [f"招聘对象:{edu}" if edu else "", f"备注:{note}" if note else ""] if x),
+        })
+
+    db = load_json(JOBS_DB_PATH, {"lastSyncedAt": "", "sources": DEFAULT_SOURCES, "jobs": [], "history": []})
+    merged, added, updated = merge_jobs(db.get("jobs") or [], incoming)
+    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    db["lastSyncedAt"] = now_str
+    db["totalCount"] = len(merged)
+    db["bizFitCount"] = sum(1 for j in merged if j.get("bizFit"))
+    db["jobs"] = merged
+    hist = db.get("history") or []
+    hist.insert(0, {"time": now_str, "added": added, "updated": updated, "total": len(merged), "logs": [f"Webhook({src_label}): 接收 {len(incoming)} 条，新增 {added}，更新 {updated}"]})
+    db["history"] = hist[:20]
+    save_json(JOBS_DB_PATH, db, compact=True)
+    return {"ok": True, "received": len(incoming), "added": added, "updated": updated, "total": len(merged), "lastSyncedAt": now_str}
 
 
 if __name__ == "__main__":

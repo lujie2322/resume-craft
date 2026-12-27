@@ -761,7 +761,8 @@ function renderDetail() {
       </div>
       <div class="d-cta-row">
         <a class="btn btn-primary" href="${esc(job.url || '#')}" target="_blank" rel="noopener">前往官方网申 ↗</a>
-        <a class="btn" href="/editor/index.html?openAI=1&jd=${encodeURIComponent(job.bestJdId || '')}">去画布改简历</a>
+        ${job.announcementUrl ? `<a class="btn" href="${esc(job.announcementUrl)}" target="_blank" rel="noopener">官方公告 ↗</a>` : ''}
+        <a class="btn" href="/editor/index.html?openAI=1&jd=${encodeURIComponent(job.bestJdId || '')}">改简历</a>
       </div>
     </div>
     <div class="d-tabs">

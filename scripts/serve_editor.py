@@ -369,6 +369,23 @@ def make_handler(data_path: Path):
                 res = sync_jobs.run_sync()
                 self._send_json(200, res)
                 return
+            if parsed.path == "/api/webhook/jobs":
+                if not sync_jobs:
+                    self._send_json(500, {"error": "sync_jobs unavailable"})
+                    return
+                expected_tok = os.environ.get("RC_WEBHOOK_TOKEN", "").strip()
+                if expected_tok:
+                    auth_hdr = (self.headers.get("Authorization") or "").replace("Bearer ", "").strip()
+                    if auth_hdr != expected_tok:
+                        self._send_json(401, {"error": "Unauthorized webhook token"})
+                        return
+                try:
+                    payload = json.loads(body.decode("utf-8"))
+                    res = sync_jobs.ingest_webhook_payload(payload)
+                    self._send_json(200, res)
+                except Exception as exc:
+                    self._send_json(400, {"error": f"Webhook payload 解析失败: {exc}"})
+                return
             if parsed.path == "/api/jobs/import":
                 if not sync_jobs:
                     self._send_json(500, {"error": "sync_jobs unavailable"})
