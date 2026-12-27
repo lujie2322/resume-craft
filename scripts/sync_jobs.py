@@ -464,26 +464,54 @@ def sync_feishu_bitable(cfg: dict) -> tuple:
     app_id = (fs.get("appId") or os.environ.get("FEISHU_APP_ID") or "").strip()
     app_secret = (fs.get("appSecret") or os.environ.get("FEISHU_APP_SECRET") or "").strip()
     app_token = (fs.get("appToken") or os.environ.get("FEISHU_APP_TOKEN") or "").strip()
+    user_token = (fs.get("userAccessToken") or os.environ.get("FEISHU_USER_ACCESS_TOKEN") or "").strip()
+    user_refresh = (fs.get("userRefreshToken") or os.environ.get("FEISHU_USER_REFRESH_TOKEN") or "").strip()
     configured_tables = fs.get("tableIds") or []
     if isinstance(configured_tables, str):
         configured_tables = [t.strip() for t in configured_tables.split(",") if t.strip()]
 
     wiki_add = {"interview_qa": [], "experiences": [], "directories": [], "guides": []}
-    if not (app_id and app_secret and app_token):
+    if not app_token or not (user_token or (app_id and app_secret)):
         return [], wiki_add, "飞书官方 OpenAPI 未配置凭证（在「同步与记忆」页填入即可 15 秒全量同步全部子表）"
 
     try:
-        auth_req = urllib.request.Request(
-            "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal",
-            data=json.dumps({"app_id": app_id, "app_secret": app_secret}).encode("utf-8"),
-            headers={"Content-Type": "application/json; charset=utf-8"},
-            method="POST",
-        )
-        with urllib.request.urlopen(auth_req, timeout=20) as resp:
-            auth_data = json.loads(resp.read().decode("utf-8"))
-        token = auth_data.get("tenant_access_token")
-        if not token:
-            return [], wiki_add, f"飞书鉴权失败: {auth_data.get('msg', 'unknown')}"
+        token = ""
+        # Mode 1: Direct user_access_token or OAuth refresh_token (for external collaborator Bitables / lark-mcp OAuth)
+        if user_refresh and app_id and app_secret:
+            # First get app_access_token to refresh user_access_token
+            at_req = urllib.request.Request(
+                "https://open.feishu.cn/open-apis/auth/v3/app_access_token/internal",
+                data=json.dumps({"app_id": app_id, "app_secret": app_secret}).encode("utf-8"),
+                headers={"Content-Type": "application/json; charset=utf-8"},
+                method="POST",
+            )
+            with urllib.request.urlopen(at_req, timeout=20) as resp:
+                app_tok = json.loads(resp.read().decode("utf-8")).get("app_access_token", "")
+            if app_tok:
+                rf_req = urllib.request.Request(
+                    "https://open.feishu.cn/open-apis/authen/v1/oidc/refresh_access_token",
+                    data=json.dumps({"grant_type": "refresh_token", "refresh_token": user_refresh}).encode("utf-8"),
+                    headers={"Content-Type": "application/json; charset=utf-8", "Authorization": f"Bearer {app_tok}"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(rf_req, timeout=20) as resp:
+                    rf_data = json.loads(resp.read().decode("utf-8"))
+                token = (rf_data.get("data") or {}).get("access_token", "")
+        if not token and user_token:
+            token = user_token
+        # Mode 2: Standard tenant_access_token (self-owned or app-collaborator Bitable, never expires)
+        if not token and app_id and app_secret:
+            auth_req = urllib.request.Request(
+                "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal",
+                data=json.dumps({"app_id": app_id, "app_secret": app_secret}).encode("utf-8"),
+                headers={"Content-Type": "application/json; charset=utf-8"},
+                method="POST",
+            )
+            with urllib.request.urlopen(auth_req, timeout=20) as resp:
+                auth_data = json.loads(resp.read().decode("utf-8"))
+            token = auth_data.get("tenant_access_token") or ""
+            if not token:
+                return [], wiki_add, f"飞书鉴权失败: {auth_data.get('msg', 'unknown')}"
 
         # Auto-discover all tables in this Bitable app
         tbl_url = f"https://open.feishu.cn/open-apis/bitable/v1/apps/{app_token}/tables?page_size=100"
@@ -665,8 +693,8 @@ def parse_xlsx_bytes(raw_bytes: bytes, source_prefix: str = "导入Excel") -> tu
                 sheets.append((sname, path))
 
         for sname, spath in sheets:
-            # Skip expired historical archives and third-party exam-cheating plugin ads
-            if any(skip_k in sname for skip_k in ["已结束", "2025", "2026秋招", "线上考试AI"]):
+            # Skip expired historical archives, dashboard charts, personal tracker tabs, and exam-cheating ads
+            if any(skip_k in sname for skip_k in ["已结束", "2025", "2026秋招", "线上考试AI", "仪表盘", "投递记录管理"]):
                 continue
             # Parse hyperlinks for this sheet if available
             link_map = {}

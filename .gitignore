@@ -1,6 +1,7 @@
 # Local secrets, personal credentials & runtime state (NEVER commit)
 data/sync_config.json
 data/career_memory.json
+data/HANDOFF_MEMORY.md
 data/imports/*
 !data/imports/.gitkeep
 data/*.log
