@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>校招资料库 · 面试题库、面经拆解与 500 强外企名录 · Resume-Craft</title>
+<link rel="stylesheet" href="/assets/theme.css" />
+<style>
+  .wiki-shell {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 28px 24px 72px;
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  /* Left Notion-style Tree Sidebar */
+  .wiki-side {
+    position: sticky;
+    top: 84px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .side-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0 12px 6px;
+  }
+  .side-item {
+    border: none;
+    background: transparent;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: background 0.14s, color 0.14s;
+  }
+  .side-item:hover { background: var(--surface-subtle); color: var(--ink-1); }
+  .side-item.active {
+    background: var(--surface);
+    color: var(--ink-1);
+    font-weight: 600;
+    box-shadow: var(--shadow-xs);
+    border: 1px solid var(--border);
+  }
+  .side-count {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .side-callout {
+    margin-top: 18px;
+    padding: 14px;
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--ink-2);
+    line-height: 1.6;
+  }
+  .side-callout strong { color: var(--ink-1); display: block; margin-bottom: 4px; }
+
+  /* Right Reading Canvas */
+  .wiki-main { min-width: 0; }
+  .wiki-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .wiki-header h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .wiki-header p { font-size: 13.5px; color: var(--ink-2); margin-top: 4px; }
+  .wiki-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .wiki-search { width: 260px; }
+
+  /* Sub-filter pills (directories) */
+  .sub-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .sub-pill {
+    height: 30px; padding: 0 12px; border-radius: 99px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--ink-2); font-size: 12.5px; font-weight: 500; cursor: pointer;
+    transition: all 0.14s;
+  }
+  .sub-pill:hover { border-color: var(--border-strong); color: var(--ink-1); }
+  .sub-pill.active { background: var(--ink-1); color: #fff; border-color: var(--ink-1); }
+
+  /* Accordion QA & Experience Cards */
+  .article-stack { display: flex; flex-direction: column; gap: 14px; }
+  .qa-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .qa-card:hover { border-color: var(--border-strong); }
+  .qa-head {
+    padding: 18px 22px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .qa-title { font-size: 15.5px; font-weight: 600; color: var(--ink-1); line-height: 1.45; }
+  .qa-summary { font-size: 13px; color: var(--ink-2); margin-top: 6px; line-height: 1.6; }
+  .qa-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .qa-chev { color: var(--ink-3); font-size: 14px; padding-top: 2px; transition: transform 0.16s; }
+  .qa-card.open .qa-chev { transform: rotate(180deg); }
+  .qa-body {
+    display: none;
+    padding: 0 22px 22px;
+    border-top: 1px solid #f1f3f5;
+    padding-top: 16px;
+    font-size: 13.5px;
+    color: var(--ink-2);
+    line-height: 1.75;
+  }
+  .qa-card.open .qa-body { display: block; }
+  .qa-body h3 { font-size: 14px; font-weight: 700; color: var(--ink-1); margin: 12px 0 6px; }
+  .qa-body h3:first-child { margin-top: 0; }
+  .qa-body strong { color: var(--ink-1); font-weight: 600; }
+  .qa-body ul { padding-left: 18px; margin: 6px 0; }
+  .qa-body li { margin: 4px 0; }
+
+  /* Enterprise Directory Grid */
+  .dir-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .dir-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .dir-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+  .dir-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .dir-name { font-size: 15px; font-weight: 700; color: var(--ink-1); }
+  .dir-roles { font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+  .dir-meta { font-size: 12px; color: var(--ink-3); display: flex; flex-direction: column; gap: 3px; }
+  .dir-foot {
+    padding-top: 12px; border-top: 1px solid #f1f3f5;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+
+  .empty {
+    text-align: center; padding: 56px 20px; color: var(--ink-3);
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+  }
+
+  @media (max-width: 860px) {
+    .wiki-shell { grid-template-columns: 1fr; }
+    .wiki-side { position: static; flex-direction: row; flex-wrap: wrap; }
+    .side-callout { display: none; }
+  }
+</style>
+</head>
+<body>
+  <nav class="rc-nav">
+    <div class="rc-nav-inner">
+      <a class="rc-brand" href="/">
+        <span class="rc-logo">RC</span>
+        <span>Resume-Craft</span>
+      </a>
+      <div class="rc-nav-links">
+        <a class="rc-nav-link" href="/">首页</a>
+        <a class="rc-nav-link" href="/jobs/index.html">投递大厅</a>
+        <a class="rc-nav-link active" href="/wiki/index.html">校招资料库</a>
+        <a class="rc-nav-link" href="/editor/index.html">简历画布</a>
+        <a class="rc-nav-link" href="/sync/index.html">同步与记忆</a>
+      </div>
+      <div class="rc-nav-right">
+        <a class="btn btn-sm" href="/sync/index.html">+ 导入表格资料</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="wiki-shell">
+    <aside class="wiki-side">
+      <div class="side-label">知识模块</div>
+      <button class="side-item active" data-sec="directories">
+        <span>🏢 名企官网名录</span>
+        <span class="side-count" id="cDir">0</span>
+      </button>
+      <button class="side-item" data-sec="interview_qa">
+        <span>💬 面试高频题库</span>
+        <span class="side-count" id="cQa">0</span>
+      </button>
+      <button class="side-item" data-sec="experiences">
+        <span>📝 真实面经拆解</span>
+        <span class="side-count" id="cExp">0</span>
+      </button>
+      <button class="side-item" data-sec="guides">
+        <span>🗺️ 校招攻略与工具</span>
+        <span class="side-count" id="cGuide">0</span>
+      </button>
+
+      <div class="side-callout">
+        <strong>自动承接飞书 / Excel 资料表</strong>
+        在「同步与记忆」页连接你的飞书多维表格或拖入 `.xlsx` 时，其中的「面试题」「面经」「央国企名录」「资料说明」子表会自动分类沉淀到这里。
+      </div>
+    </aside>
+
+    <main class="wiki-main">
+      <div class="wiki-header">
+        <div>
+          <h1 id="secTitle">名企官网直投名录</h1>
+          <p id="secDesc">世界 500 强外企（含 955·WLB 标识）、央国企与头部优质民企官方校招入口</p>
+        </div>
+        <div class="wiki-controls">
+          <input class="input wiki-search" id="wikiSearch" type="search" placeholder="搜索公司、问题、行业或关键词…" />
+        </div>
+      </div>
+
+      <div class="sub-pills" id="subPills"></div>
+      <div id="wikiContent"></div>
+    </main>
+  </div>
+
+<script>
+let WIKI = { interview_qa: [], experiences: [], directories: [], guides: [] };
+let activeSec = 'directories';
+let subFilter = 'all';
+
+const SEC_META = {
+  directories: { title: '名企官网直投名录', desc: '覆盖世界 500 强、神仙外企 (955·WLB)、头部央国企与优质民企校招官网直达' },
+  interview_qa: { title: '校招面试高频题库与答题公式', desc: '点击题目展开结构化高分回答思路与追问防御清单' },
+  experiences: { title: '商科 / 运营 / 销售 / 管培面经拆解', desc: '按目标赛道复盘真实面试轮次、高频业务题与通关要点' },
+  guides: { title: '2027 届校招攻略与同步手册', desc: '全年网申时间轴、北森/SHL/性格测评避坑及飞书自动化同步指南' },
+};
+
+function esc(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function renderMarkdownLite(md) {
+  const lines = String(md || '').split('\n');
+  let html = '', inUl = false;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) {
+      if (inUl) { html += '</ul>'; inUl = false; }
+      continue;
+    }
+    const fmt = esc(line)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/`(.+?)`/g, '<code style="background:#f1f5f9;padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:12px;">$1</code>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--accent);text-decoration:underline;">$1</a>');
+    if (line.startsWith('### ')) {
+      if (inUl) { html += '</ul>'; inUl = false; }
+      html += `<h3>${fmt.slice(4)}</h3>`;
+    } else if (line.startsWith('- ') || /^\d+\.\s/.test(line)) {
+      if (!inUl) { html += '<ul>'; inUl = true; }
+      html += `<li>${fmt.replace(/^(-|\d+\.)\s+/, '')}</li>`;
+    } else {
+      if (inUl) { html += '</ul>'; inUl = false; }
+      html += `<p style="margin:6px 0;">${fmt}</p>`;
+    }
+  }
+  if (inUl) html += '</ul>';
+  return html;
+}
+
+function renderSubPills() {
+  const wrap = document.getElementById('subPills');
+  if (activeSec !== 'directories') {
+    wrap.innerHTML = '';
+    return;
+  }
+  const pills = [
+    ['all', '全部名企'],
+    ['外企', '世界 500 强 / 外企'],
+    ['wlb', '仅看 955·WLB'],
+    ['央国企', '央国企 / 银行 / 运营商'],
+    ['民企', '互联网 / 出海 / 优质民企'],
+  ];
+  wrap.innerHTML = pills.map(([k, lbl]) =>
+    `<button class="sub-pill ${subFilter === k ? 'active' : ''}" data-sf="${k}">${lbl}</button>`
+  ).join('');
+  wrap.querySelectorAll('.sub-pill').forEach(btn => {
+    btn.onclick = () => { subFilter = btn.dataset.sf; renderSubPills(); renderBody(); };
+  });
+}
+
+function renderBody() {
+  const q = (document.getElementById('wikiSearch').value || '').trim().toLowerCase();
+  const root = document.getElementById('wikiContent');
+  document.getElementById('secTitle').textContent = SEC_META[activeSec].title;
+  document.getElementById('secDesc').textContent = SEC_META[activeSec].desc;
+
+  if (activeSec === 'directories') {
+    let list = WIKI.directories || [];
+    if (subFilter === 'wlb') list = list.filter(x => x.wlb);
+    else if (subFilter !== 'all') list = list.filter(x => (x.nature || '').includes(subFilter));
+    if (q) list = list.filter(x => JSON.stringify(x).toLowerCase().includes(q));
+    if (!list.length) { root.innerHTML = '<div class="empty">没有匹配的企业记录</div>'; return; }
+    root.innerHTML = `<div class="dir-grid">${list.map(d => `
+      <article class="dir-card">
+        <div>
+          <div class="dir-top">
+            <div class="dir-name">${esc(d.name)}</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+              <span class="tag">${esc(d.nature || '名企')}</span>
+              ${d.wlb ? '<span class="tag tag-ok">955·WLB</span>' : ''}
+            </div>
+          </div>
+          <div class="dir-roles" style="margin-top:10px;">${esc(d.roles)}</div>
+        </div>
+        <div>
+          <div class="dir-meta">
+            <span>📍 ${esc(d.cities || '全国')} · 🏷️ ${esc(d.industry || '综合')}</span>
+            <span>🗓️ ${esc(d.timeline || '秋招 / 春招')}</span>
+          </div>
+          <div class="dir-foot" style="margin-top:12px;">
+            <a class="btn btn-sm" href="/jobs/index.html?q=${encodeURIComponent(d.name.split(' ')[0])}">查在招岗位</a>
+            ${d.url ? `<a class="btn btn-primary btn-sm" href="${esc(d.url)}" target="_blank" rel="noopener">官网直达 ↗</a>` : ''}
+          </div>
+        </div>
+      </article>
+    `).join('')}</div>`;
+    return;
+  }
+
+  if (activeSec === 'interview_qa') {
+    let list = WIKI.interview_qa || [];
+    if (q) list = list.filter(x => `${x.title} ${x.summary} ${x.content} ${x.tag}`.toLowerCase().includes(q));
+    if (!list.length) { root.innerHTML = '<div class="empty">没有匹配的面试题</div>'; return; }
+    root.innerHTML = `<div class="article-stack">${list.map((item, i) => `
+      <div class="qa-card ${i === 0 ? 'open' : ''}">
+        <div class="qa-head" onclick="this.parentElement.classList.toggle('open')">
+          <div>
+            <div class="qa-meta">
+              <span class="tag tag-accent">${esc(item.tag || '高频题')}</span>
+              <span class="tag">${esc(item.source || '校招题库')}</span>
+            </div>
+            <div class="qa-title">${esc(item.title)}</div>
+            ${item.summary ? `<div class="qa-summary">${esc(item.summary)}</div>` : ''}
+          </div>
+          <span class="qa-chev">▾</span>
+        </div>
+        <div class="qa-body">${renderMarkdownLite(item.content)}</div>
+      </div>
+    `).join('')}</div>`;
+    return;
+  }
+
+  if (activeSec === 'experiences') {
+    let list = WIKI.experiences || [];
+    if (q) list = list.filter(x => JSON.stringify(x).toLowerCase().includes(q));
+    if (!list.length) { root.innerHTML = '<div class="empty">没有匹配的面经</div>'; return; }
+    root.innerHTML = `<div class="article-stack">${list.map((item, i) => `
+      <div class="qa-card ${i < 2 ? 'open' : ''}">
+        <div class="qa-head" onclick="this.parentElement.classList.toggle('open')">
+          <div>
+            <div class="qa-meta">
+              <span class="tag tag-accent">${esc(item.tag || '面经')}</span>
+              <span class="tag">${esc(item.round || '多轮面试')}</span>
+              <span class="tag">${esc(item.source || '')}</span>
+            </div>
+            <div class="qa-title">${esc(item.company)} · ${esc(item.role)}</div>
+            ${item.highlights ? `<div class="qa-summary">${esc(item.highlights)}</div>` : ''}
+          </div>
+          <span class="qa-chev">▾</span>
+        </div>
+        <div class="qa-body">${renderMarkdownLite(item.details)}</div>
+      </div>
+    `).join('')}</div>`;
+    return;
+  }
+
+  // guides
+  let list = WIKI.guides || [];
+  if (q) list = list.filter(x => `${x.title} ${x.content} ${x.tag}`.toLowerCase().includes(q));
+  if (!list.length) { root.innerHTML = '<div class="empty">没有匹配的攻略</div>'; return; }
+  root.innerHTML = `<div class="article-stack">${list.map(item => `
+    <div class="qa-card open">
+      <div class="qa-head" onclick="this.parentElement.classList.toggle('open')">
+        <div>
+          <div class="qa-meta">
+            <span class="tag tag-ok">${esc(item.tag || '指南')}</span>
+            <span class="tag">${esc(item.source || '')}</span>
+          </div>
+          <div class="qa-title">${esc(item.title)}</div>
+        </div>
+        <span class="qa-chev">▾</span>
+      </div>
+      <div class="qa-body">${renderMarkdownLite(item.content)}</div>
+    </div>
+  `).join('')}</div>`;
+}
+
+async function boot() {
+  try {
+    const res = await fetch('/api/wiki', { cache: 'no-store' });
+    WIKI = await res.json();
+  } catch (e) {}
+  document.getElementById('cDir').textContent = (WIKI.directories || []).length;
+  document.getElementById('cQa').textContent = (WIKI.interview_qa || []).length;
+  document.getElementById('cExp').textContent = (WIKI.experiences || []).length;
+  document.getElementById('cGuide').textContent = (WIKI.guides || []).length;
+
+  document.querySelectorAll('.side-item').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.side-item').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeSec = btn.dataset.sec;
+      subFilter = 'all';
+      renderSubPills();
+      renderBody();
+    };
+  });
+  document.getElementById('wikiSearch').addEventListener('input', renderBody);
+  renderSubPills();
+  renderBody();
+}
+boot();
+</script>
+</body>
+</html>

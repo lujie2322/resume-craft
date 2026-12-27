@@ -1,0 +1,23 @@
+{
+  "enableOpenSources": true,
+  "schedule": {
+    "enabled": true,
+    "cron": "0 9 * * *",
+    "timezone": "Asia/Shanghai",
+    "note": "每日北京时间 09:00 自动同步（本机 macOS launchd 或 GitHub Actions）"
+  },
+  "feishu": {
+    "sourceLabel": "我的飞书·API同步",
+    "appId": "",
+    "appSecret": "",
+    "appToken": "",
+    "tableIds": [],
+    "maxPages": 30
+  },
+  "tencentDocs": {
+    "fileId": "",
+    "clientId": "",
+    "accessToken": ""
+  },
+  "feeds": []
+}

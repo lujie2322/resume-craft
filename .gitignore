@@ -1,0 +1,18 @@
+# Local secrets, personal credentials & runtime state (NEVER commit)
+data/sync_config.json
+data/career_memory.json
+data/imports/*
+!data/imports/.gitkeep
+data/*.log
+*.log
+.env
+.env.*
+
+# Personal exported PDFs & temp files
+output/
+*.pdf
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+.idea/

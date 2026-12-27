@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>同步与求职记忆 · Resume-Craft</title>
+<link rel="stylesheet" href="/assets/theme.css" />
+<style>
+  .sync-page {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 36px 24px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .page-intro h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .page-intro p { font-size: 13.5px; color: var(--ink-2); margin-top: 6px; }
+
+  .s-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .s-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .s-card-head h2 { font-size: 16.5px; font-weight: 700; color: var(--ink-1); }
+  .s-card-head p { font-size: 13px; color: var(--ink-2); margin-top: 3px; }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .stat-box {
+    background: var(--bg);
+    border: 1px solid #eef0f3;
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .stat-v { font-size: 22px; font-weight: 700; color: var(--ink-1); }
+  .stat-k { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+
+  .log-box {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    max-height: 200px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12.5px; font-weight: 600; color: var(--ink-1); }
+  .field small { font-size: 11.5px; color: var(--ink-3); }
+
+  .drop-zone {
+    border: 1.5px dashed var(--border-strong);
+    border-radius: 12px;
+    padding: 28px 20px;
+    text-align: center;
+    background: var(--bg);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .drop-zone:hover, .drop-zone.drag {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .drop-zone strong { display: block; font-size: 14px; color: var(--ink-1); margin-bottom: 4px; }
+  .drop-zone span { font-size: 12.5px; color: var(--ink-2); }
+
+  .callout {
+    padding: 13px 15px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid #eef0f3;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    line-height: 1.65;
+  }
+  .callout strong { color: var(--ink-1); }
+
+  .cmd-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-1);
+    overflow-x: auto;
+  }
+
+  @media (max-width: 720px) {
+    .stat-row { grid-template-columns: repeat(2, 1fr); }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <nav class="rc-nav">
+    <div class="rc-nav-inner">
+      <a class="rc-brand" href="/">
+        <span class="rc-logo">RC</span>
+        <span>Resume-Craft</span>
+      </a>
+      <div class="rc-nav-links">
+        <a class="rc-nav-link" href="/">首页</a>
+        <a class="rc-nav-link" href="/jobs/index.html">投递大厅</a>
+        <a class="rc-nav-link" href="/wiki/index.html">校招资料库</a>
+        <a class="rc-nav-link" href="/editor/index.html">简历画布</a>
+        <a class="rc-nav-link active" href="/sync/index.html">同步与记忆</a>
+      </div>
+      <div class="rc-nav-right">
+        <a class="btn btn-sm" href="/jobs/index.html">返回投递大厅</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="sync-page">
+    <div class="page-intro">
+      <h1>数据源同步 & 求职记忆中心</h1>
+      <p>把繁琐的表格导入、官方 OpenAPI 配置与长期偏好记忆从投递大厅彻底分离出来，一次性配好即可每日自动更新。</p>
+    </div>
+
+    <!-- Card 1: One-Click Python Sync Dashboard -->
+    <section class="s-card">
+      <div class="s-card-head">
+        <div>
+          <h2>1. 一键全自动 Python 多源同步</h2>
+          <p id="lastSyncInfo">上次同步：正在读取…</p>
+        </div>
+        <button class="btn btn-primary" id="btnRunSync">🔄 立即执行全量同步</button>
+      </div>
+
+      <div class="stat-row num">
+        <div class="stat-box"><div class="stat-v" id="sTotal">--</div><div class="stat-k">在库岗位总数</div></div>
+        <div class="stat-box"><div class="stat-v" id="sMy">--</div><div class="stat-k">我的表格导入</div></div>
+        <div class="stat-box"><div class="stat-v" id="sF500">--</div><div class="stat-k">500强 / 外企 / 央企</div></div>
+        <div class="stat-box"><div class="stat-v" id="sWiki">--</div><div class="stat-k">资料库条目</div></div>
+      </div>
+
+      <div class="log-box" id="syncLogs">正在读取最近同步日志…</div>
+    </section>
+
+    <!-- Card 2: Official Feishu Bitable Multi-Table Sync -->
+    <section class="s-card">
+      <div class="s-card-head">
+        <div>
+          <h2>2. 飞书多维表格 · 官方 OpenAPI 全量同步</h2>
+          <p>每页 500 条高速分页拉取；留空子表 ID 将自动发现全部子表，招聘表进投递大厅、面试题/面经/名录自动进校招资料库。</p>
+        </div>
+        <span class="tag tag-accent">15 秒同步 10,000+ 行</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>飞书自建应用 App ID</label>
+          <input class="input" id="fsAppId" placeholder="cli_xxxxxxxxxxxxxx" />
+        </div>
+        <div class="field">
+          <label>飞书自建应用 App Secret</label>
+          <input class="input" id="fsAppSecret" type="password" placeholder="仅保存在本机 data/sync_config.json（已忽略上传）" />
+        </div>
+        <div class="field">
+          <label>多维表格 App Token（链接 /base/ 后面的字符）</label>
+          <input class="input" id="fsAppToken" placeholder="例如 GtSLbyyR3aCENOsJYC6cdlsVnih" />
+        </div>
+        <div class="field">
+          <label>指定子表 Table IDs（选填，留空 = 自动拉取全部子表）</label>
+          <input class="input" id="fsTableIds" placeholder="留空自动同步校招/实习/面试题/面经/名录全部表" />
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>官方授权 3 步开启（合规不封号）：</strong>
+        ① 登录 <a href="https://open.feishu.cn/" target="_blank" style="color:var(--accent);text-decoration:underline;">飞书开放平台</a> 新建企业自建应用并开启 <code>bitable:app:readonly</code> 权限；
+        ② 在你自己拥有（或已转存副本）的多维表格右上角「…」→「添加文档应用」中授权该应用；
+        ③ 点击下方「保存并立即同步」。若第三方共享表作者已锁死禁止复制/导出，则仅能对该表具备副本或协作权限后接入。
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn" id="btnSaveCfg">保存配置</button>
+        <button class="btn btn-primary" id="btnSaveAndSync">保存并立即拉取飞书</button>
+      </div>
+    </section>
+
+    <!-- Card 3: Excel / Tencent Docs Multi-Sheet Drop Upload -->
+    <section class="s-card">
+      <div class="s-card-head">
+        <div>
+          <h2>3. 腾讯文档 / Excel 整本极速导入（多 Sheet 自动分流）</h2>
+          <p>内置零依赖纯 Python `.xlsx` 解析器，支持识别 Excel 日期序列、超链接、开始/截止时间，并自动将资料 Sheet 归入资料库。</p>
+        </div>
+        <span class="tag tag-ok">支持 .xlsx / .csv / .tsv / .json</span>
+      </div>
+
+      <label class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".xlsx,.csv,.tsv,.json" style="display:none;" />
+        <strong>点击选择或拖拽 `.xlsx` / `.csv` 表格到这里</strong>
+        <span>可一次性解析整本腾讯文档或飞书导出的多标签页工作簿（秒级入库去重）</span>
+      </label>
+
+      <div class="field">
+        <label>或直接粘贴表格多行文本（Tab / 逗号分隔，自动识别表头）</label>
+        <textarea class="textarea" id="pasteArea" rows="4" placeholder="公司名称	招聘岗位	工作地点	开始时间	截止时间	内推码	投递链接&#10;某500强	市场管培生	上海	2026-10-01	2026-12-31	ABC123	https://..."></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="btn" id="btnPasteImport">解析粘贴内容入库</button>
+      </div>
+    </section>
+
+    <!-- Card 4: Dot-Style Long-Term Career Memory & Daily Cron -->
+    <section class="s-card">
+      <div class="s-card-head">
+        <div>
+          <h2>4. Dot 长期求职记忆 & 每日 09:00 无人值守更新</h2>
+          <p>保存你的意向城市、方向与屏蔽关键词（写入本机 `career_memory.json`），让 AI 语义筛选越用越懂你。</p>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>意向城市（逗号分隔）</label>
+          <input class="input" id="memCities" placeholder="北京, 上海, 杭州, 深圳, 南京" />
+        </div>
+        <div class="field">
+          <label>屏蔽关键词（命中即自动过滤，逗号分隔）</label>
+          <input class="input" id="memMuted" placeholder="例如：外包, 电话销售, 临床, 焊工" />
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <span style="font-size:12.5px;color:var(--ink-2);" id="memStatsLabel">已记住收藏 0 条 · 已屏蔽 0 条</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" id="btnClearDismissed">恢复已屏蔽岗位</button>
+          <button class="btn btn-primary btn-sm" id="btnSaveMem">保存求职记忆</button>
+        </div>
+      </div>
+
+      <div style="padding-top:14px;border-top:1px solid #f1f3f5;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:13px;font-weight:600;">开启本机 macOS 每日 09:00 自动定时同步（一键脚本）：</div>
+        <div class="cmd-bar">
+          <code id="cronCmd">bash "/Users/jie/Desktop/简历/resume-craft/scripts/install_daily_sync_mac.sh"</code>
+          <button class="btn btn-sm" id="btnCopyCron">复制命令</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="rc-toast" id="toast"></div>
+
+<script>
+let CFG = {};
+let MEM = {};
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+async function refreshStats() {
+  const [jRes, wRes] = await Promise.all([
+    fetch('/api/jobs', { cache: 'no-store' }),
+    fetch('/api/wiki', { cache: 'no-store' }),
+  ]);
+  const db = await jRes.json();
+  const wiki = await wRes.json();
+  const jobs = db.jobs || [];
+  const my = jobs.filter(j => j.sourceGroup === 'my_sheet').length;
+  const f500 = jobs.filter(j => j.nature === '外企' || j.nature === '央国企' || j.isFortune500).length;
+  const wikiTotal = ['interview_qa', 'experiences', 'directories', 'guides'].reduce((a, k) => a + ((wiki[k] || []).length), 0);
+
+  document.getElementById('sTotal').textContent = jobs.length.toLocaleString();
+  document.getElementById('sMy').textContent = my.toLocaleString();
+  document.getElementById('sF500').textContent = f500.toLocaleString();
+  document.getElementById('sWiki').textContent = wikiTotal.toLocaleString();
+  document.getElementById('lastSyncInfo').textContent = `最近同步时间：${db.lastSyncedAt || '尚未执行'}`;
+
+  const hist = (db.history || [])[0];
+  document.getElementById('syncLogs').textContent = hist
+    ? `[${hist.time}] 新增 ${hist.added} 条 · 更新 ${hist.updated} 条 · 在库 ${hist.total} 条\n` + (hist.logs || []).map(l => `• ${l}`).join('\n')
+    : '点击右上角按钮执行首次多源 Python 同步。';
+}
+
+async function loadAll() {
+  await refreshStats();
+  CFG = await (await fetch('/api/sync/config', { cache: 'no-store' })).json();
+  const fs = CFG.feishu || {};
+  document.getElementById('fsAppId').value = fs.appId || '';
+  document.getElementById('fsAppSecret').value = fs.appSecret || '';
+  document.getElementById('fsAppToken').value = fs.appToken || '';
+  document.getElementById('fsTableIds').value = Array.isArray(fs.tableIds) ? fs.tableIds.join(', ') : (fs.tableIds || '');
+
+  MEM = await (await fetch('/api/memory', { cache: 'no-store' })).json();
+  document.getElementById('memCities').value = (MEM.preferredCities || []).join(', ');
+  document.getElementById('memMuted').value = (MEM.mutedKeywords || []).join(', ');
+  document.getElementById('memStatsLabel').textContent =
+    `已记住收藏 ${(MEM.likedIds || []).length} 条 · 偏好公司 ${(MEM.likedCompanies || []).length} 家 · 已屏蔽 ${(MEM.dismissedIds || []).length} 条`;
+}
+
+async function saveConfig() {
+  const tids = document.getElementById('fsTableIds').value.split(/[,，\s]+/).map(s => s.trim()).filter(Boolean);
+  CFG.feishu = {
+    ...(CFG.feishu || {}),
+    sourceLabel: '我的飞书·API同步',
+    appId: document.getElementById('fsAppId').value.trim(),
+    appSecret: document.getElementById('fsAppSecret').value.trim(),
+    appToken: document.getElementById('fsAppToken').value.trim(),
+    tableIds: tids,
+    maxPages: 30,
+  };
+  await fetch('/api/sync/config', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(CFG),
+  });
+  toast('飞书配置已安全保存至本机');
+}
+
+async function runSyncNow() {
+  const btn = document.getElementById('btnRunSync');
+  btn.disabled = true;
+  btn.textContent = '⏳ Python 正在多源拉取…';
+  try {
+    const res = await fetch('/api/sync/run', { method: 'POST' });
+    const data = await res.json();
+    toast(`同步完成：总库 ${data.total} 条（新增 ${data.added}，更新 ${data.updated}）`);
+    await refreshStats();
+  } catch (e) {
+    toast('同步请求失败，请检查本地服务状态');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 立即执行全量同步';
+  }
+}
+
+async function uploadFile(file) {
+  if (!file) return;
+  toast(`正在解析 ${file.name}…`);
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const res = await fetch('/api/jobs/import-file', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: file.name, dataBase64: reader.result }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      toast(`导入成功！岗位 +${data.added}，资料 +${data.wikiAdded || 0}（${data.summary}）`);
+      await refreshStats();
+    } else {
+      toast(data.error || '导入失败');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('btnRunSync').onclick = runSyncNow;
+document.getElementById('btnSaveCfg').onclick = saveConfig;
+document.getElementById('btnSaveAndSync').onclick = async () => { await saveConfig(); await runSyncNow(); };
+
+const dz = document.getElementById('dropZone');
+const fi = document.getElementById('fileInput');
+fi.onchange = () => uploadFile(fi.files[0]);
+dz.ondragover = e => { e.preventDefault(); dz.classList.add('drag'); };
+dz.ondragleave = () => dz.classList.remove('drag');
+dz.ondrop = e => { e.preventDefault(); dz.classList.remove('drag'); uploadFile(e.dataTransfer.files[0]); };
+
+document.getElementById('btnPasteImport').onclick = async () => {
+  const text = document.getElementById('pasteArea').value.trim();
+  if (!text) return toast('请先粘贴表格内容');
+  const res = await fetch('/api/jobs/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, source: '我的表格·粘贴导入' }),
+  });
+  const data = await res.json();
+  toast(`解析完成：新增 ${data.added} 条，更新 ${data.updated} 条`);
+  document.getElementById('pasteArea').value = '';
+  await refreshStats();
+};
+
+document.getElementById('btnSaveMem').onclick = async () => {
+  MEM.preferredCities = document.getElementById('memCities').value.split(/[,，、\s]+/).map(s => s.trim()).filter(Boolean);
+  MEM.mutedKeywords = document.getElementById('memMuted').value.split(/[,，、\s]+/).map(s => s.trim()).filter(Boolean);
+  await fetch('/api/memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(MEM) });
+  toast('求职记忆已更新，AI 筛选将立即生效');
+};
+document.getElementById('btnClearDismissed').onclick = async () => {
+  MEM.dismissedIds = [];
+  await fetch('/api/memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(MEM) });
+  toast('已恢复全部被屏蔽的岗位');
+  loadAll();
+};
+document.getElementById('btnCopyCron').onclick = () => {
+  navigator.clipboard?.writeText(document.getElementById('cronCmd').textContent);
+  toast('已复制定时任务安装命令');
+};
+
+loadAll();
+</script>
+</body>
+</html>

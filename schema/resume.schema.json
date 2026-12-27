@@ -1,0 +1,108 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ResumeCraftSchema",
+  "description": "Single-source-of-truth structured resume schema for Resume-Craft Skill and Web Editor",
+  "type": "object",
+  "required": ["basics", "education", "sections", "skills"],
+  "properties": {
+    "basics": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "meta": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Compact metadata chips, e.g. ['男', '中共党员', '138-0000-0000', 'demo@example.com']"
+        },
+        "subtitle": { "type": "string", "description": "Optional target role or availability line" },
+        "photo": { "type": "string", "description": "Base64 data URI or relative image path" }
+      }
+    },
+    "education": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["school", "major", "period"],
+        "properties": {
+          "school": { "type": "string" },
+          "major": { "type": "string" },
+          "period": { "type": "string" },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["label", "value"],
+              "properties": {
+                "label": { "type": "string" },
+                "value": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "description": "Ordered experience sections (实习经历, 项目与实践经历, 校园经历, etc.)",
+      "items": {
+        "type": "object",
+        "required": ["title", "items"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["org", "role", "period", "bullets"],
+              "properties": {
+                "org": { "type": "string" },
+                "role": { "type": "string" },
+                "period": { "type": "string" },
+                "bullets": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["label", "text"],
+                    "properties": {
+                      "label": { "type": "string" },
+                      "text": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "text"],
+        "properties": {
+          "label": { "type": "string" },
+          "text": { "type": "string" }
+        }
+      }
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "template": {
+          "type": "string",
+          "enum": ["classic-bw", "consulting", "tech-blue", "executive-navy", "academic", "modern-accent"],
+          "default": "classic-bw"
+        },
+        "fontSizePt": { "type": "number", "default": 10.4 },
+        "lineHeight": { "type": "number", "default": 1.48 },
+        "sectionGapMm": { "type": "number", "default": 4.6 },
+        "pageMarginMm": { "type": "number", "default": 9.5 },
+        "bodyColor": { "type": "string", "default": "#333333" },
+        "showPhoto": { "type": "boolean", "default": true }
+      }
+    }
+  }
+}

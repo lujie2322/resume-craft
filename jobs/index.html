@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>投递大厅 · 2027 校招与实习雷达 · Resume-Craft</title>
+<link rel="stylesheet" href="/assets/theme.css" />
+<style>
+  body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* Slim Secondary Toolbar (56px) */
+  .subbar {
+    height: 56px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--surface-subtle);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .seg-btn {
+    height: 28px;
+    padding: 0 11px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: all 0.14s;
+    white-space: nowrap;
+  }
+  .seg-btn:hover { color: var(--ink-1); }
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--ink-1);
+    font-weight: 600;
+    box-shadow: var(--shadow-xs);
+  }
+
+  .search-wrap {
+    flex: 1;
+    max-width: 560px;
+    display: flex;
+    align-items: center;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px 4px 3px 6px;
+    gap: 6px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .search-wrap:focus-within {
+    background: var(--surface);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+  }
+  .mode-btn {
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mode-btn.ai-on {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .search-wrap input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    color: var(--ink-1);
+    outline: none;
+    min-width: 120px;
+  }
+
+  .subbar-right { display: flex; align-items: center; gap: 8px; }
+
+  /* Main 3-Column Spacious Workspace */
+  .shell {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Left Filter Sidebar */
+  .filter-pane {
+    width: 236px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 18px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    transition: width 0.16s, padding 0.16s;
+  }
+  .filter-pane.collapsed { width: 0; padding: 0; border-right: none; overflow: hidden; }
+  .f-group { display: flex; flex-direction: column; gap: 7px; }
+  .f-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-3);
+    letter-spacing: 0.03em;
+  }
+  .f-group .select { width: 100%; height: 34px; font-size: 13px; }
+  .f-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink-2);
+    cursor: pointer;
+    padding: 4px 2px;
+    user-select: none;
+  }
+  .f-check input { accent-color: var(--ink-1); width: 14px; height: 14px; cursor: pointer; }
+  .f-check:hover { color: var(--ink-1); }
+
+  /* Center Job Feed */
+  .feed-pane {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+  }
+  .feed-status {
+    padding: 12px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    border-bottom: 1px solid #eef0f3;
+    flex-shrink: 0;
+  }
+  .ai-banner {
+    margin: 12px 20px 0;
+    padding: 11px 14px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    border-radius: 10px;
+    font-size: 12.5px;
+    color: #1e40af;
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .ai-banner.show { display: flex; }
+
+  .feed-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .j-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 15px 18px;
+    cursor: pointer;
+    transition: border-color 0.14s, box-shadow 0.14s;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .j-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-xs);
+  }
+  .j-card.selected {
+    border-color: var(--ink-1);
+    box-shadow: 0 0 0 1px var(--ink-1), var(--shadow-xs);
+  }
+  .jc-row1 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .jc-comp-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .jc-comp {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink-1);
+    letter-spacing: -0.01em;
+  }
+  .jc-roles {
+    font-size: 13.5px;
+    color: var(--ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .jc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .jc-ai-reason {
+    font-size: 12px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 4px 9px;
+    border-radius: 6px;
+    align-self: flex-start;
+  }
+
+  .pager {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    flex-shrink: 0;
+  }
+
+  /* Right Detail Panel */
+  .detail-pane {
+    width: 420px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .d-head {
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .d-comp { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink-1); }
+  .d-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .d-cta-row { display: flex; gap: 8px; }
+  .d-cta-row .btn { flex: 1; }
+
+  .d-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    padding: 0 18px;
+    gap: 18px;
+    flex-shrink: 0;
+  }
+  .d-tab {
+    height: 40px;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.14s;
+  }
+  .d-tab:hover { color: var(--ink-1); }
+  .d-tab.active { color: var(--ink-1); font-weight: 600; border-bottom-color: var(--ink-1); }
+
+  .d-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 22px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .kv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .kv-box {
+    background: var(--bg);
+    border: 1px solid #eef0f3;
+    border-radius: 9px;
+    padding: 10px 12px;
+  }
+  .kv-k { font-size: 11px; color: var(--ink-3); margin-bottom: 3px; }
+  .kv-v { font-size: 13px; font-weight: 600; color: var(--ink-1); word-break: break-word; }
+
+  .code-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 14px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    border: 1px dashed var(--accent-border);
+  }
+  .code-val { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--accent); }
+
+  .d-section-title { font-size: 12.5px; font-weight: 700; color: var(--ink-1); margin-bottom: 6px; }
+  .d-text { font-size: 13px; color: var(--ink-2); line-height: 1.7; white-space: pre-wrap; }
+  .d-list { padding-left: 17px; font-size: 13px; color: var(--ink-2); line-height: 1.7; }
+  .d-list li { margin-bottom: 4px; }
+
+  .d-empty {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 32px; color: var(--ink-3); gap: 8px;
+  }
+
+  @media (max-width: 1060px) {
+    .detail-pane { width: 340px; }
+    .filter-pane { width: 205px; }
+  }
+</style>
+</head>
+<body>
+  <nav class="rc-nav">
+    <div class="rc-nav-inner">
+      <a class="rc-brand" href="/">
+        <span class="rc-logo">RC</span>
+        <span>Resume-Craft</span>
+      </a>
+      <div class="rc-nav-links">
+        <a class="rc-nav-link" href="/">首页</a>
+        <a class="rc-nav-link active" href="/jobs/index.html">投递大厅</a>
+        <a class="rc-nav-link" href="/wiki/index.html">校招资料库</a>
+        <a class="rc-nav-link" href="/editor/index.html">简历画布</a>
+        <a class="rc-nav-link" href="/sync/index.html">同步与记忆</a>
+      </div>
+      <div class="rc-nav-right">
+        <span class="tag num" id="navTotalBadge">加载中…</span>
+        <a class="btn btn-sm" href="/sync/index.html">管理同步</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Slim Action Bar -->
+  <div class="subbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="btn btn-sm" id="btnToggleFilter" title="展开/收起左侧筛选">◧ 筛选</button>
+      <div class="seg" id="srcSeg">
+        <button class="seg-btn active" data-src="all">全部 <span class="num" id="cntAll"></span></button>
+        <button class="seg-btn" data-src="my_sheet">我的表格 <span class="num" id="cntMy"></span></button>
+        <button class="seg-btn" data-src="open_pool">开源官方池 <span class="num" id="cntOpen"></span></button>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <button class="mode-btn" id="btnAiMode" title="切换关键词搜索 / ✨ AI 语义筛选">🔍 关键词</button>
+      <input id="searchInput" type="text" placeholder="搜索公司、岗位、城市或行业…（切换 AI 模式可输入自然语言要求）" />
+      <button class="btn btn-primary btn-sm" id="btnDoSearch">搜索</button>
+    </div>
+
+    <div class="subbar-right">
+      <select class="select" id="sortSel" style="height:32px;font-size:12.5px;">
+        <option value="smart">综合推荐</option>
+        <option value="newest">最新开始 / 更新</option>
+        <option value="deadline">即将截止优先</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="shell">
+    <!-- Left Filter Sidebar -->
+    <aside class="filter-pane" id="filterPane">
+      <div class="f-group">
+        <div class="f-label">岗位方向</div>
+        <select class="select" id="fTrack">
+          <option value="">全部方向</option>
+          <option value="运营/内容">运营 / 内容 / 社媒</option>
+          <option value="销售/BD">销售 / 商业化 / BD</option>
+          <option value="市场/营销">市场 / 品牌 / 营销</option>
+          <option value="管培/储干">管培生 / 储备干部</option>
+          <option value="HR/职能">HR / 职能 / 综合</option>
+          <option value="产品/项管">产品 / 项目管理</option>
+          <option value="商分/金融">商业分析 / 金融 / 财务</option>
+        </select>
+      </div>
+
+      <div class="f-group">
+        <div class="f-label">企业性质</div>
+        <select class="select" id="fNature">
+          <option value="">全部性质</option>
+          <option value="外企">外企 / 合资 / 四大</option>
+          <option value="央国企">央企 / 国企 / 银行</option>
+          <option value="民企">互联网 / 优质民企</option>
+          <option value="事业单位">事业单位 / 院所</option>
+        </select>
+      </div>
+
+      <div class="f-group">
+        <div class="f-label">招聘批次</div>
+        <select class="select" id="fBatch">
+          <option value="">全部批次</option>
+          <option value="实习">日常 / 寒暑期实习</option>
+          <option value="秋招">27届秋招 / 校招</option>
+          <option value="春招">春招 / 补录</option>
+        </select>
+      </div>
+
+      <div class="f-group">
+        <div class="f-label">意向城市</div>
+        <select class="select" id="fCity">
+          <option value="">全部城市</option>
+          <option value="北京">北京</option>
+          <option value="上海">上海</option>
+          <option value="深圳">深圳</option>
+          <option value="杭州">杭州</option>
+          <option value="广州">广州</option>
+          <option value="南京">南京</option>
+          <option value="苏州">苏州</option>
+          <option value="成都">成都</option>
+          <option value="武汉">武汉</option>
+          <option value="全国">全国多地</option>
+        </select>
+      </div>
+
+      <div class="f-group">
+        <div class="f-label">快捷条件</div>
+        <label class="f-check"><input type="checkbox" id="chkBiz" checked /> 仅看商科 / 非技术岗</label>
+        <label class="f-check"><input type="checkbox" id="chkF500" /> 仅看 500 强 / 外企 / WLB</label>
+        <label class="f-check"><input type="checkbox" id="chkCode" /> 仅看带内推码</label>
+        <label class="f-check"><input type="checkbox" id="chkUrgent" /> 仅看 30 天内有明确截止日</label>
+        <label class="f-check"><input type="checkbox" id="chkApplied" /> 仅看我已跟进的岗位</label>
+      </div>
+
+      <button class="btn btn-sm" id="btnResetFilters" style="margin-top:auto;">重置全部条件</button>
+    </aside>
+
+    <!-- Center Feed -->
+    <section class="feed-pane">
+      <div class="feed-status">
+        <span id="feedSummary" class="num">正在加载岗位库…</span>
+        <span id="syncTimeLabel" class="num" style="color:var(--ink-3);"></span>
+      </div>
+      <div class="ai-banner" id="aiBanner">
+        <span id="aiBannerText"></span>
+        <button class="btn btn-sm" id="btnClearAi">退出 AI 模式</button>
+      </div>
+      <div class="feed-scroll" id="feedList"></div>
+      <div class="pager">
+        <span id="pagerInfo" class="num">第 1 页</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm" id="btnPrev">← 上一页</button>
+          <button class="btn btn-sm" id="btnNext">下一页 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Detail Drawer -->
+    <aside class="detail-pane" id="detailPane">
+      <div class="d-empty">
+        <div style="font-size:28px;">🧭</div>
+        <div style="font-weight:600;color:var(--ink-1);">点击左侧任意岗位</div>
+        <div style="font-size:12.5px;">查看完整开始/截止日期、官网直投入口、参考 JD 与投递进度</div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="rc-toast" id="toast"></div>
+
+<script src="/editor/jd_engine.js"></script>
+<script>
+const PAGE_SIZE = 40;
+let ALL_JOBS = [];
+let FILTERED = [];
+let SELECTED_ID = null;
+let CURRENT_PAGE = 1;
+let SRC_TAB = 'all';
+let AI_MODE = false;
+let AI_SCORES = null; // Map(id -> {score, reason})
+let DETAIL_TAB = 'info';
+let TRACKER = JSON.parse(localStorage.getItem('rc_job_tracker_v2') || '{}');
+let MEMORY = { likedIds: [], dismissedIds: [], likedCompanies: [] };
+
+function esc(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function parseDeadlineDays(dl) {
+  if (!dl) return null;
+  const m = String(dl).match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return null;
+  const target = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((target - today) / 86400000);
+}
+
+function renderDeadlineBadge(dl) {
+  const days = parseDeadlineDays(dl);
+  if (days === null) {
+    return `<span class="tag">${esc(dl || '招满即止')}</span>`;
+  }
+  if (days < 0) return `<span class="tag">已过参考期 ${esc(dl)}</span>`;
+  if (days <= 7) return `<span class="tag tag-danger num">剩 ${days} 天截止</span>`;
+  if (days <= 21) return `<span class="tag tag-warn num">剩 ${days} 天 · ${esc(dl)}</span>`;
+  return `<span class="tag num">截止 ${esc(dl)}</span>`;
+}
+
+function applyFilters(resetPage = true) {
+  const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+  const track = document.getElementById('fTrack').value;
+  const nature = document.getElementById('fNature').value;
+  const batch = document.getElementById('fBatch').value;
+  const city = document.getElementById('fCity').value;
+  const onlyBiz = document.getElementById('chkBiz').checked;
+  const onlyF500 = document.getElementById('chkF500').checked;
+  const onlyCode = document.getElementById('chkCode').checked;
+  const onlyUrgent = document.getElementById('chkUrgent').checked;
+  const onlyApplied = document.getElementById('chkApplied').checked;
+  const sortBy = document.getElementById('sortSel').value;
+  const dismissed = new Set(MEMORY.dismissedIds || []);
+
+  let list = ALL_JOBS.filter(j => {
+    if (dismissed.has(j.id)) return false;
+    if (SRC_TAB !== 'all' && j.sourceGroup !== SRC_TAB) return false;
+    if (onlyBiz && !j.bizFit) return false;
+    if (onlyF500 && !(j.isFortune500 || j.nature === '外企' || j.isWlb)) return false;
+    if (onlyCode && !j.code) return false;
+    if (onlyUrgent) {
+      const d = parseDeadlineDays(j.deadline);
+      if (d === null || d < 0 || d > 30) return false;
+    }
+    if (onlyApplied && (!TRACKER[j.id] || TRACKER[j.id] === '未投递')) return false;
+    if (track && !(j.tracks || []).includes(track)) return false;
+    if (nature && j.nature !== nature) return false;
+    if (batch && !`${j.batch} ${j.roles}`.includes(batch)) return false;
+    if (city && !(j.city || '').includes(city)) return false;
+
+    if (AI_SCORES) {
+      return AI_SCORES.has(j.id);
+    }
+    if (q) {
+      const hay = `${j.company} ${j.roles} ${j.industry} ${j.city} ${j.nature} ${j.batch} ${j.source} ${j.jdRaw || ''}`.toLowerCase();
+      if (!q.split(/\s+/).every(tok => hay.includes(tok))) return false;
+    }
+    return true;
+  });
+
+  if (AI_SCORES) {
+    list.sort((a, b) => (AI_SCORES.get(b.id)?.score || 0) - (AI_SCORES.get(a.id)?.score || 0));
+  } else if (sortBy === 'newest') {
+    list.sort((a, b) => String(b.startDate || b.updated || '').localeCompare(String(a.startDate || a.updated || '')));
+  } else if (sortBy === 'deadline') {
+    list.sort((a, b) => {
+      const da = parseDeadlineDays(a.deadline);
+      const db = parseDeadlineDays(b.deadline);
+      const va = (da !== null && da >= 0) ? da : 99999;
+      const vb = (db !== null && db >= 0) ? db : 99999;
+      return va - vb;
+    });
+  }
+
+  FILTERED = list;
+  if (resetPage) CURRENT_PAGE = 1;
+  renderFeed();
+  if (FILTERED.length && (!SELECTED_ID || !FILTERED.some(x => x.id === SELECTED_ID))) {
+    selectJob(FILTERED[0].id);
+  }
+}
+
+function renderFeed() {
+  const total = FILTERED.length;
+  const maxPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  CURRENT_PAGE = Math.min(CURRENT_PAGE, maxPage);
+  const start = (CURRENT_PAGE - 1) * PAGE_SIZE;
+  const slice = FILTERED.slice(start, start + PAGE_SIZE);
+
+  document.getElementById('feedSummary').textContent =
+    total ? `展示 ${start + 1}–${start + slice.length} 条 / 共匹配 ${total.toLocaleString()} 条` : '当前筛选下暂无岗位，请放宽条件';
+  document.getElementById('pagerInfo').textContent = `第 ${CURRENT_PAGE} / ${maxPage} 页`;
+  document.getElementById('btnPrev').disabled = CURRENT_PAGE <= 1;
+  document.getElementById('btnNext').disabled = CURRENT_PAGE >= maxPage;
+
+  const listEl = document.getElementById('feedList');
+  if (!slice.length) {
+    listEl.innerHTML = '<div style="text-align:center;padding:64px 20px;color:var(--ink-3);">没有找到匹配的岗位，试试清空搜索词或取消勾选条件。</div>';
+    return;
+  }
+
+  listEl.innerHTML = slice.map(j => {
+    const ai = AI_SCORES ? AI_SCORES.get(j.id) : null;
+    const st = TRACKER[j.id];
+    return `
+      <article class="j-card ${j.id === SELECTED_ID ? 'selected' : ''}" data-id="${esc(j.id)}">
+        <div class="jc-row1">
+          <div class="jc-comp-wrap">
+            <span class="jc-comp">${esc(j.company)}</span>
+            <span class="tag">${esc(j.nature || '企业')}</span>
+            ${j.isWlb ? '<span class="tag tag-ok">955·WLB</span>' : ''}
+            ${j.code ? `<span class="tag tag-accent">内推码</span>` : ''}
+            ${st && st !== '未投递' ? `<span class="tag tag-ok">${esc(st)}</span>` : ''}
+            ${ai ? `<span class="tag tag-accent num">AI ${ai.score}分</span>` : ''}
+          </div>
+          <div>${renderDeadlineBadge(j.deadline)}</div>
+        </div>
+        <div class="jc-roles">${esc(j.roles)}</div>
+        ${ai ? `<div class="jc-ai-reason">✨ ${esc(ai.reason)}</div>` : ''}
+        <div class="jc-meta num">
+          <span>📍 ${esc(j.city || '全国多地')}</span>
+          <span>📅 开始 ${esc(j.startDate || j.updated || '-')} → 截止 ${esc(j.deadline || '招满即止')}</span>
+          <span>${j.sourceGroup === 'my_sheet' ? '⭐ ' : ''}${esc(j.source)}</span>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('.j-card').forEach(el => {
+    el.onclick = () => selectJob(el.dataset.id);
+  });
+}
+
+function selectJob(id) {
+  SELECTED_ID = id;
+  document.querySelectorAll('.j-card').forEach(el => {
+    el.classList.toggle('selected', el.dataset.id === id);
+  });
+  renderDetail();
+}
+
+function renderDetail() {
+  const job = ALL_JOBS.find(x => x.id === SELECTED_ID);
+  const pane = document.getElementById('detailPane');
+  if (!job) return;
+  const st = TRACKER[job.id] || '未投递';
+  const days = parseDeadlineDays(job.deadline);
+  const dlText = days !== null ? `${job.deadline}（${days >= 0 ? `剩余 ${days} 天` : '已过参考期'}）` : (job.deadline || '招满即止');
+  const jdLib = (window.RC_JD_LIBRARY || []);
+  const archetype = jdLib.find(x => x.id === job.bestJdId) || jdLib[0];
+  const isLiked = (MEMORY.likedIds || []).includes(job.id);
+
+  let tabBody = '';
+  if (DETAIL_TAB === 'info') {
+    tabBody = `
+      <div class="kv-grid num">
+        <div class="kv-box"><div class="kv-k">开始 / 发布时间</div><div class="kv-v">${esc(job.startDate || job.updated || '见官网')}</div></div>
+        <div class="kv-box"><div class="kv-k">网申截止时间</div><div class="kv-v">${esc(dlText)}</div></div>
+        <div class="kv-box"><div class="kv-k">工作地点</div><div class="kv-v">${esc(job.city || '全国多地')}</div></div>
+        <div class="kv-box"><div class="kv-k">招聘批次</div><div class="kv-v">${esc(job.batch || '27届校招')}</div></div>
+        <div class="kv-box"><div class="kv-k">学历 / 专业 / 薪资</div><div class="kv-v">${esc([job.education, job.major, job.salary].filter(Boolean).join(' · ') || '本科及以上')}</div></div>
+        <div class="kv-box"><div class="kv-k">数据来源</div><div class="kv-v">${job.sourceGroup === 'my_sheet' ? '我的同步表格' : '公开开源直投'} · ${esc(job.source)}</div></div>
+      </div>
+
+      ${job.code ? `
+        <div class="code-box">
+          <div>
+            <div style="font-size:11px;color:var(--accent);font-weight:600;">官方内推码（投递时填写）</div>
+            <div class="code-val">${esc(job.code)}</div>
+          </div>
+          <button class="btn btn-accent btn-sm" id="btnCopyCode">一键复制</button>
+        </div>
+      ` : ''}
+
+      <div>
+        <div class="d-section-title">在招岗位与方向</div>
+        <div class="d-text">${esc(job.roles)}</div>
+      </div>
+
+      ${job.jdRaw ? `
+        <div>
+          <div class="d-section-title">公告摘录与备注</div>
+          <div class="d-text">${esc(job.jdRaw)}</div>
+        </div>
+      ` : ''}
+    `;
+  } else if (DETAIL_TAB === 'jd') {
+    tabBody = archetype ? `
+      <div style="background:var(--bg);border:1px solid #eef0f3;border-radius:10px;padding:13px 15px;">
+        <div style="font-size:12px;color:var(--ink-3);">智能匹配目标岗位模型</div>
+        <div style="font-size:15px;font-weight:700;margin-top:2px;">${esc(archetype.name)}</div>
+        <div style="font-size:12.5px;color:var(--ink-2);margin-top:4px;">${esc(archetype.summary || '')}</div>
+      </div>
+      <div>
+        <div class="d-section-title">简历必中高频关键词 (ATS)</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${(archetype.mustKeywords || []).map(k => `<span class="tag tag-accent">${esc(k)}</span>`).join('')}
+        </div>
+      </div>
+      <div>
+        <div class="d-section-title">核心业务 KPI 与考核指标</div>
+        <ul class="d-list">${(archetype.coreKpis || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      </div>
+      <div>
+        <div class="d-section-title">常见面试深挖题</div>
+        <ul class="d-list">${(archetype.interviewQuestions || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      </div>
+    ` : '<div class="d-text">暂无该方向参考 JD 模型。</div>';
+  } else {
+    tabBody = `
+      <div>
+        <div class="d-section-title">当前投递进度</div>
+        <select class="select" id="selStatus" style="width:100%;">
+          ${['未投递', '已投递', '已做笔试', '一面中', '二面/终面', '已拿Offer', '已结束'].map(s =>
+            `<option value="${s}" ${st === s ? 'selected' : ''}>${s}</option>`
+          ).join('')}
+        </select>
+      </div>
+      <div style="padding-top:12px;border-top:1px solid #f1f3f5;">
+        <div class="d-section-title">Dot 长期求职记忆反馈</div>
+        <div class="d-text" style="margin-bottom:12px;">告诉系统你喜欢或不想看哪类公司，后续 AI 筛选会自动加权或过滤。</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn ${isLiked ? 'btn-accent' : ''}" id="btnLikeMem" style="flex:1;">${isLiked ? '★ 已收藏偏好' : '☆ 收藏同类公司'}</button>
+          <button class="btn" id="btnMuteMem" style="flex:1;">屏蔽此岗位</button>
+        </div>
+      </div>
+    `;
+  }
+
+  pane.innerHTML = `
+    <div class="d-head">
+      <div>
+        <div class="d-comp">${esc(job.company)}</div>
+        <div class="d-tags" style="margin-top:8px;">
+          <span class="tag">${esc(job.nature || '企业')}</span>
+          ${job.industry ? `<span class="tag">${esc(job.industry)}</span>` : ''}
+          ${job.isFortune500 ? '<span class="tag tag-accent">世界500强</span>' : ''}
+          ${job.isWlb ? '<span class="tag tag-ok">955·WLB</span>' : ''}
+          ${(job.tracks || []).slice(0, 2).map(t => `<span class="tag">${esc(t)}</span>`).join('')}
+        </div>
+      </div>
+      <div class="d-cta-row">
+        <a class="btn btn-primary" href="${esc(job.url || '#')}" target="_blank" rel="noopener">前往官方网申 ↗</a>
+        <a class="btn" href="/editor/index.html?openAI=1&jd=${encodeURIComponent(job.bestJdId || '')}">去画布改简历</a>
+      </div>
+    </div>
+    <div class="d-tabs">
+      <button class="d-tab ${DETAIL_TAB === 'info' ? 'active' : ''}" data-dt="info">岗位与时间</button>
+      <button class="d-tab ${DETAIL_TAB === 'jd' ? 'active' : ''}" data-dt="jd">JD 备战参考</button>
+      <button class="d-tab ${DETAIL_TAB === 'track' ? 'active' : ''}" data-dt="track">投递追踪</button>
+    </div>
+    <div class="d-body">${tabBody}</div>
+  `;
+
+  pane.querySelectorAll('.d-tab').forEach(b => {
+    b.onclick = () => { DETAIL_TAB = b.dataset.dt; renderDetail(); };
+  });
+
+  const btnCopy = document.getElementById('btnCopyCode');
+  if (btnCopy) {
+    btnCopy.onclick = () => { navigator.clipboard?.writeText(job.code); toast(`已复制内推码：${job.code}`); };
+  }
+  const selSt = document.getElementById('selStatus');
+  if (selSt) {
+    selSt.onchange = () => {
+      TRACKER[job.id] = selSt.value;
+      localStorage.setItem('rc_job_tracker_v2', JSON.stringify(TRACKER));
+      renderFeed();
+      toast(`已更新进度：${job.company} → ${selSt.value}`);
+    };
+  }
+  const btnLike = document.getElementById('btnLikeMem');
+  if (btnLike) {
+    btnLike.onclick = async () => {
+      MEMORY.likedIds = Array.from(new Set([...(MEMORY.likedIds || []), job.id]));
+      MEMORY.likedCompanies = Array.from(new Set([...(MEMORY.likedCompanies || []), job.company]));
+      await fetch('/api/memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(MEMORY) });
+      toast(`已记住偏好：优先推荐「${job.company}」同类岗位`);
+      renderDetail();
+    };
+  }
+  const btnMute = document.getElementById('btnMuteMem');
+  if (btnMute) {
+    btnMute.onclick = async () => {
+      MEMORY.dismissedIds = Array.from(new Set([...(MEMORY.dismissedIds || []), job.id]));
+      await fetch('/api/memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(MEMORY) });
+      toast('已屏蔽该岗位，下次不再推荐');
+      applyFilters(false);
+    };
+  }
+}
+
+async function runAiSearch() {
+  const q = (document.getElementById('searchInput').value || '').trim();
+  const btn = document.getElementById('btnDoSearch');
+  btn.disabled = true;
+  btn.textContent = 'AI 匹配中…';
+  try {
+    const res = await fetch('/api/jobs/ai-filter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q }),
+    });
+    const data = await res.json();
+    AI_SCORES = new Map((data.matches || []).map(m => [m.id, m]));
+    document.getElementById('aiBannerText').textContent = data.summary || 'AI 筛选完成';
+    document.getElementById('aiBanner').classList.add('show');
+    applyFilters(true);
+  } catch (e) {
+    toast('AI 筛选调用失败，已切回关键词搜索');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = AI_MODE ? 'AI 筛选' : '搜索';
+  }
+}
+
+async function boot() {
+  const [jRes, mRes] = await Promise.all([
+    fetch('/api/jobs', { cache: 'no-store' }),
+    fetch('/api/memory', { cache: 'no-store' }),
+  ]);
+  const db = await jRes.json();
+  MEMORY = await mRes.json();
+  ALL_JOBS = db.jobs || [];
+
+  const myCnt = ALL_JOBS.filter(j => j.sourceGroup === 'my_sheet').length;
+  const openCnt = ALL_JOBS.length - myCnt;
+  document.getElementById('navTotalBadge').textContent = `${ALL_JOBS.length.toLocaleString()} 条在招`;
+  document.getElementById('cntAll').textContent = ALL_JOBS.length.toLocaleString();
+  document.getElementById('cntMy').textContent = myCnt.toLocaleString();
+  document.getElementById('cntOpen').textContent = openCnt.toLocaleString();
+  document.getElementById('syncTimeLabel').textContent = db.lastSyncedAt ? `同步于 ${db.lastSyncedAt}` : '';
+
+  // Support deep link ?q=Company
+  const params = new URLSearchParams(location.search);
+  if (params.get('q')) {
+    document.getElementById('searchInput').value = params.get('q');
+    document.getElementById('chkBiz').checked = false;
+  }
+
+  // Events
+  document.getElementById('btnToggleFilter').onclick = () => {
+    document.getElementById('filterPane').classList.toggle('collapsed');
+  };
+  document.querySelectorAll('#srcSeg .seg-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#srcSeg .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      SRC_TAB = btn.dataset.src;
+      applyFilters(true);
+    };
+  });
+  document.getElementById('btnAiMode').onclick = () => {
+    AI_MODE = !AI_MODE;
+    const b = document.getElementById('btnAiMode');
+    b.classList.toggle('ai-on', AI_MODE);
+    b.textContent = AI_MODE ? '✨ AI 语义' : '🔍 关键词';
+    document.getElementById('btnDoSearch').textContent = AI_MODE ? 'AI 筛选' : '搜索';
+    document.getElementById('searchInput').placeholder = AI_MODE
+      ? '输入自然语言，如：上海杭州 外企或国企 运营销售实习 带内推 不要研发'
+      : '搜索公司、岗位、城市或行业…';
+    if (!AI_MODE && AI_SCORES) {
+      AI_SCORES = null;
+      document.getElementById('aiBanner').classList.remove('show');
+      applyFilters(true);
+    }
+  };
+  document.getElementById('btnDoSearch').onclick = () => AI_MODE ? runAiSearch() : applyFilters(true);
+  document.getElementById('searchInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') AI_MODE ? runAiSearch() : applyFilters(true);
+  });
+  document.getElementById('searchInput').addEventListener('input', () => {
+    if (!AI_MODE) applyFilters(true);
+  });
+  document.getElementById('btnClearAi').onclick = () => {
+    AI_SCORES = null;
+    document.getElementById('aiBanner').classList.remove('show');
+    applyFilters(true);
+  };
+  ['fTrack', 'fNature', 'fBatch', 'fCity', 'chkBiz', 'chkF500', 'chkCode', 'chkUrgent', 'chkApplied', 'sortSel'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => applyFilters(true));
+  });
+  document.getElementById('btnResetFilters').onclick = () => {
+    ['fTrack', 'fNature', 'fBatch', 'fCity'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('chkBiz').checked = true;
+    ['chkF500', 'chkCode', 'chkUrgent', 'chkApplied'].forEach(id => document.getElementById(id).checked = false);
+    document.getElementById('searchInput').value = '';
+    AI_SCORES = null;
+    document.getElementById('aiBanner').classList.remove('show');
+    applyFilters(true);
+  };
+  document.getElementById('btnPrev').onclick = () => { if (CURRENT_PAGE > 1) { CURRENT_PAGE--; renderFeed(); document.getElementById('feedList').scrollTop = 0; } };
+  document.getElementById('btnNext').onclick = () => { CURRENT_PAGE++; renderFeed(); document.getElementById('feedList').scrollTop = 0; };
+
+  applyFilters(true);
+}
+boot();
+</script>
+</body>
+</html>
