@@ -1064,6 +1064,110 @@
 
   .ico { width: 13px; height: 13px; flex-shrink: 0; vertical-align: -2px; }
 
+  /* ===== Full-China Multi-Select City Picker Modal (BOSS直聘 × 字节校招 style) ===== */
+  .sel-city-pills {
+    display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 2px;
+  }
+  .sel-city-chip {
+    display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px;
+    border-radius: 5px; background: var(--accent-soft); border: 1px solid var(--accent-border);
+    color: var(--accent); font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .sel-city-chip:hover { background: #dbeafe; }
+
+  .cm-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.36);
+    backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center;
+    z-index: 200; padding: 20px;
+  }
+  .cm-backdrop.open { display: flex; }
+  .cm-modal {
+    width: 760px; max-width: 96vw; max-height: 82vh;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .cm-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0;
+  }
+  .cm-title { font-size: 15px; font-weight: 700; color: var(--ink-1); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .cm-sub { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+
+  .cm-controls {
+    padding: 12px 18px 10px; border-bottom: 1px solid #f1f4f8;
+    display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; background: #fcfdff;
+  }
+  .cm-search-row { display: flex; align-items: center; gap: 8px; }
+  .cm-search-box {
+    flex: 1; height: 34px; display: flex; align-items: center; gap: 7px;
+    padding: 0 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+  }
+  .cm-search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+  .cm-search-box input {
+    flex: 1; border: none; outline: none; background: transparent; font-size: 13px; color: var(--ink-1); min-width: 0;
+  }
+  .cm-clusters {
+    display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; white-space: nowrap;
+  }
+  .cm-clusters::-webkit-scrollbar { display: none; }
+  .cm-cluster-lbl { font-size: 11.5px; font-weight: 600; color: var(--ink-4); flex-shrink: 0; }
+  .cm-cluster-btn {
+    height: 25px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--ink-2); font-size: 11.5px; font-weight: 500;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all 0.13s;
+  }
+  .cm-cluster-btn:hover { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+
+  .cm-regions {
+    display: flex; align-items: center; gap: 4px; padding: 0 18px;
+    border-bottom: 1px solid var(--border); background: var(--surface);
+    overflow-x: auto; scrollbar-width: none; flex-shrink: 0;
+  }
+  .cm-regions::-webkit-scrollbar { display: none; }
+  .cm-reg-tab {
+    height: 36px; padding: 0 10px; border: none; background: transparent;
+    border-bottom: 2px solid transparent; font-size: 12.5px; font-weight: 500;
+    color: var(--ink-3); cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all 0.13s;
+  }
+  .cm-reg-tab:hover { color: var(--ink-1); }
+  .cm-reg-tab.active { color: var(--accent); font-weight: 650; border-bottom-color: var(--accent); }
+
+  .cm-body {
+    flex: 1; overflow-y: auto; padding: 14px 18px 18px; min-height: 240px;
+  }
+  .cm-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px;
+  }
+  .cm-cell {
+    height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--ink-2); font-size: 12.5px; font-weight: 500;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    transition: all 0.13s; min-width: 0;
+  }
+  .cm-cell:hover { border-color: var(--border-strong); background: var(--surface-hover); color: var(--ink-1); }
+  .cm-cell.active {
+    background: var(--accent-soft); border-color: var(--accent-border);
+    color: var(--accent); font-weight: 650;
+  }
+  .cm-cell-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cm-cell-c { font-size: 11px; color: var(--ink-4); flex-shrink: 0; }
+  .cm-cell.active .cm-cell-c { color: var(--accent); }
+
+  .cm-foot {
+    padding: 11px 18px; border-top: 1px solid var(--border); background: #fcfdff;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0;
+  }
+  .cm-foot-check {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); cursor: pointer; white-space: nowrap;
+  }
+  .cm-foot-check input { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+  .cm-foot-r { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  @media (max-width: 680px) {
+    .cm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
   /* Responsive Breakpoints — Zero wrap & zero clipping across desktop & laptop */
   @media (max-width: 1360px) {
     .filter-pane { width: 222px; }
@@ -1218,9 +1322,13 @@
 
         <div class="f-sec">
           <div class="f-head">
-            <span class="f-title">工作城市</span>
-            <button class="f-clear-link" id="clrCity" style="display:none;">不限</button>
+            <span class="f-title">工作城市 <span id="citySelCount" class="num" style="color:var(--accent);font-weight:700;"></span></span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button class="f-clear-link" id="clrCity" style="display:none;">清空</button>
+              <button class="f-clear-link" id="btnOpenCityModal">全部城市 ▸</button>
+            </div>
           </div>
+          <div class="sel-city-pills" id="extraSelectedCities" style="display:none;"></div>
           <div class="pill-grid-3" id="cityGrid">
             <button class="f-pill" data-val="北京">北京</button>
             <button class="f-pill" data-val="上海">上海</button>
@@ -1232,8 +1340,8 @@
             <button class="f-pill" data-val="苏州">苏州</button>
             <button class="f-pill" data-val="武汉">武汉</button>
             <button class="f-pill" data-val="西安">西安</button>
+            <button class="f-pill" data-val="重庆">重庆</button>
             <button class="f-pill" data-val="全国多地">全国多地</button>
-            <button class="f-pill" data-val="海外">海外</button>
           </div>
         </div>
 
@@ -1318,6 +1426,62 @@
     <aside class="detail-drawer" id="detailDrawer" aria-hidden="true"></aside>
   </div>
 
+  <!-- Full-China Multi-Select City Picker Modal -->
+  <div class="cm-backdrop" id="cityModalBackdrop" aria-hidden="true">
+    <div class="cm-modal" role="dialog" aria-label="选择工作城市">
+      <div class="cm-head">
+        <div class="cm-title">
+          <span>选择工作城市</span>
+          <span class="cm-sub" id="cmTotalHint">覆盖全国 200+ 在招城市 · 支持多选</span>
+        </div>
+        <button class="d-close-btn" id="btnCloseCityModal">
+          <span>关闭</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="cm-controls">
+        <div class="cm-search-row">
+          <div class="cm-search-box">
+            <svg class="ico" style="color:var(--ink-4);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="cmSearchInput" type="text" placeholder="输入任意城市或省份名快速检索，如：长春、吉林、合肥、青岛、厦门、广东、香港、海外…" />
+          </div>
+        </div>
+        <div class="cm-clusters">
+          <span class="cm-cluster-lbl">都市圈快选</span>
+          <button class="cm-cluster-btn" data-cluster="长三角" title="上海·杭州·南京·苏州·无锡·宁波·合肥">长三角 · 7城</button>
+          <button class="cm-cluster-btn" data-cluster="珠三角" title="深圳·广州·佛山·东莞·珠海·惠州·中山">珠三角 · 7城</button>
+          <button class="cm-cluster-btn" data-cluster="京津雄" title="北京·天津·雄安">京津雄 · 3城</button>
+          <button class="cm-cluster-btn" data-cluster="成渝" title="成都·重庆">成渝 · 2城</button>
+          <button class="cm-cluster-btn" data-cluster="东北" title="长春·沈阳·大连·哈尔滨·吉林">东北核心 · 5城</button>
+        </div>
+      </div>
+      <div class="cm-regions" id="cmRegions">
+        <button class="cm-reg-tab active" data-reg="hot">热门城市</button>
+        <button class="cm-reg-tab" data-reg="east">华东</button>
+        <button class="cm-reg-tab" data-reg="north">华北 · 东北</button>
+        <button class="cm-reg-tab" data-reg="south">华南</button>
+        <button class="cm-reg-tab" data-reg="central">华中</button>
+        <button class="cm-reg-tab" data-reg="southwest">西南</button>
+        <button class="cm-reg-tab" data-reg="northwest">西北</button>
+        <button class="cm-reg-tab" data-reg="overseas">港澳台 · 海外</button>
+        <button class="cm-reg-tab" data-reg="all">全部在招城市</button>
+      </div>
+      <div class="cm-body">
+        <div class="cm-grid" id="cmGrid"></div>
+      </div>
+      <div class="cm-foot">
+        <label class="cm-foot-check">
+          <input type="checkbox" id="chkIncludeNational" />
+          <span>选定城市时，同时保留「全国多地」岗位</span>
+        </label>
+        <div class="cm-foot-r">
+          <button class="btn btn-sm" id="btnCmClear">清空已选</button>
+          <button class="btn btn-primary btn-sm" id="btnCmConfirm">确定查看</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="rc-toast" id="toast"></div>
 
 <script src="/editor/jd_engine.js"></script>
@@ -1360,6 +1524,54 @@ const SECTOR_SHORT = {
 const ALL_SECTORS = Object.keys(SECTOR_SHORT);
 const TRACK_STATUSES = ['未投递', '已投递', '已做笔试', '一面中', '二面/终面', '已拿Offer'];
 
+const HOT_SIDEBAR_CITIES = new Set(['北京', '上海', '深圳', '杭州', '广州', '成都', '南京', '苏州', '武汉', '西安', '重庆', '全国多地']);
+
+const CITY_CLUSTERS = {
+  '长三角': ['上海', '杭州', '南京', '苏州', '无锡', '宁波', '合肥'],
+  '珠三角': ['深圳', '广州', '佛山', '东莞', '珠海', '惠州', '中山'],
+  '京津雄': ['北京', '天津', '雄安'],
+  '成渝': ['成都', '重庆'],
+  '东北': ['长春', '沈阳', '大连', '哈尔滨', '吉林'],
+};
+
+const CITY_REGIONS = {
+  hot: ['北京', '上海', '深圳', '广州', '杭州', '成都', '武汉', '南京', '西安', '重庆', '苏州', '天津', '合肥', '长沙', '青岛', '厦门', '宁波', '无锡', '郑州', '济南', '东莞', '佛山', '福州', '南昌', '沈阳', '大连', '长春', '哈尔滨', '珠海', '雄安', '香港', '海外', '全国多地'],
+  east: ['上海', '杭州', '南京', '苏州', '合肥', '无锡', '青岛', '厦门', '宁波', '济南', '南昌', '福州', '常州', '南通', '芜湖', '徐州', '温州', '嘉兴', '烟台', '泉州', '湖州', '绍兴', '扬州', '潍坊', '赣州', '台州', '舟山', '金华', '衢州', '马鞍山', '盐城', '昆山', '漳州', '淮安', '镇江', '泰州', '连云港', '威海', '宁德', '宿迁', '九江', '常熟', '东营', '德州', '义乌', '滁州', '济宁', '莆田', '淄博', '临沂', '日照', '泰安', '丽水', '蚌埠', '安庆', '宣城', '上饶', '宜春', '江苏', '浙江', '山东', '安徽', '福建', '江西'],
+  north: ['北京', '天津', '沈阳', '大连', '雄安', '长春', '石家庄', '哈尔滨', '太原', '呼和浩特', '吉林', '邯郸', '鄂尔多斯', '包头', '保定', '唐山', '廊坊', '沧州', '秦皇岛', '大同', '鞍山', '大庆', '齐齐哈尔', '四平', '延边', '河北', '山西', '内蒙古', '辽宁', '黑龙江'],
+  south: ['深圳', '广州', '东莞', '佛山', '珠海', '惠州', '南宁', '海口', '中山', '汕头', '江门', '肇庆', '湛江', '河源', '柳州', '清远', '桂林', '韶关', '三亚', '梧州', '揭阳', '茂名', '梅州', '潮州', '北海', '玉林', '广东', '广西', '海南'],
+  central: ['武汉', '长沙', '郑州', '洛阳', '株洲', '宜昌', '襄阳', '孝感', '湘潭', '岳阳', '衡阳', '常德', '荆州', '黄石', '鄂州', '新乡', '南阳', '许昌', '开封', '湖北', '湖南', '河南'],
+  southwest: ['成都', '重庆', '昆明', '贵阳', '绵阳', '德阳', '宜宾', '拉萨', '泸州', '南充', '乐山', '眉山', '达州', '自贡', '遵义', '曲靖', '大理', '玉溪', '四川', '贵州', '云南', '西藏'],
+  northwest: ['西安', '乌鲁木齐', '兰州', '银川', '西宁', '咸阳', '宝鸡', '榆林', '渭南', '延安', '汉中', '天水', '克拉玛依', '喀什', '陕西', '甘肃', '新疆', '宁夏', '青海'],
+  overseas: ['海外', '香港', '澳门', '台湾', '全国多地'],
+};
+
+const PROVINCE_CITY_MAP = {
+  '广东': ['深圳', '广州', '东莞', '佛山', '珠海', '惠州', '中山', '汕头', '江门', '肇庆', '湛江', '清远', '河源', '韶关', '揭阳', '茂名', '梅州', '潮州', '广东'],
+  '江苏': ['南京', '苏州', '无锡', '常州', '南通', '徐州', '扬州', '盐城', '昆山', '淮安', '镇江', '泰州', '连云港', '宿迁', '常熟', '江苏'],
+  '浙江': ['杭州', '宁波', '温州', '嘉兴', '湖州', '绍兴', '台州', '舟山', '金华', '衢州', '义乌', '丽水', '浙江'],
+  '山东': ['青岛', '济南', '烟台', '潍坊', '威海', '东营', '德州', '济宁', '淄博', '临沂', '日照', '泰安', '山东'],
+  '四川': ['成都', '绵阳', '德阳', '宜宾', '泸州', '南充', '乐山', '眉山', '达州', '自贡', '四川'],
+  '吉林': ['长春', '吉林', '四平', '延边'],
+  '辽宁': ['沈阳', '大连', '鞍山', '锦州', '营口', '辽宁'],
+  '黑龙江': ['哈尔滨', '大庆', '齐齐哈尔', '牡丹江', '黑龙江'],
+  '安徽': ['合肥', '芜湖', '马鞍山', '滁州', '蚌埠', '安庆', '宣城', '安徽'],
+  '福建': ['厦门', '福州', '泉州', '漳州', '宁德', '莆田', '龙岩', '福建'],
+  '湖北': ['武汉', '宜昌', '襄阳', '孝感', '荆州', '黄石', '鄂州', '湖北'],
+  '湖南': ['长沙', '株洲', '湘潭', '岳阳', '衡阳', '常德', '湖南'],
+  '河南': ['郑州', '洛阳', '新乡', '南阳', '许昌', '开封', '河南'],
+  '河北': ['石家庄', '雄安', '保定', '唐山', '廊坊', '邯郸', '沧州', '秦皇岛', '河北'],
+  '江西': ['南昌', '赣州', '九江', '上饶', '宜春', '江西'],
+  '广西': ['南宁', '柳州', '桂林', '北海', '梧州', '广西'],
+  '陕西': ['西安', '咸阳', '宝鸡', '榆林', '渭南', '陕西'],
+  '云南': ['昆明', '曲靖', '大理', '玉溪', '云南'],
+  '贵州': ['贵阳', '遵义', '贵州'],
+  '山西': ['太原', '大同', '长治', '运城', '山西'],
+  '内蒙古': ['呼和浩特', '包头', '鄂尔多斯', '内蒙古'],
+  '新疆': ['乌鲁木齐', '克拉玛依', '喀什', '新疆'],
+  '甘肃': ['兰州', '天水', '甘肃'],
+  '海南': ['海口', '三亚', '海南'],
+};
+
 const PRESET_VIEWS = [
   { id: 'preset_wlb', name: '外企 / WLB 商科', color: '#10b981', preset: true, state: { onlyBiz: true, onlyF500: true, groupByCompany: true } },
   { id: 'preset_ref', name: '带内推码 · 商科', color: '#2563eb', preset: true, state: { onlyBiz: true, onlyCode: true } },
@@ -1372,6 +1584,8 @@ let FILTERED = [];
 let DISPLAY_ITEMS = []; // Either jobs or company-grouped entries
 let SELECTED_ID = null;
 let DRAWER_OPEN = false;
+let CITY_MODAL_OPEN = false;
+let CITY_MODAL_REG = 'hot';
 let ACTIVE_VIEW_ID = '';
 let CURRENT_PAGE = 1;
 let SHOW_ALL_SECTORS = false;
@@ -1382,7 +1596,8 @@ const STATE = {
   subRole: '',
   sector: '',
   nature: '',
-  city: '',
+  cities: [],
+  includeNational: false,
   source: 'all',
   granularity: 'all',
   onlyBiz: true,
@@ -1531,9 +1746,15 @@ function matchesWithState(j, st, qStr = '', ignore = {}) {
   }
   if (!ignore.sector && st.sector && j.sector !== st.sector) return false;
   if (!ignore.nature && st.nature && j.nature !== st.nature) return false;
-  if (!ignore.city && st.city) {
-    const cs = j.cities || [];
-    if (!cs.includes(st.city) && !(j.city || '').includes(st.city)) return false;
+  if (!ignore.city) {
+    const selCities = Array.isArray(st.cities) ? st.cities : (st.city ? [st.city] : []);
+    if (selCities.length) {
+      const cs = j.cities || [];
+      const rawCity = j.city || '';
+      const matched = selCities.some(c => cs.includes(c) || rawCity.includes(c));
+      const matchedNat = st.includeNational && (cs.includes('全国多地') || rawCity.includes('全国') || rawCity.includes('不限'));
+      if (!matched && !matchedNat) return false;
+    }
   }
   if (qStr) {
     const hay = `${j.company} ${j.roles} ${j.sector || ''} ${j.industry || ''} ${j.city || ''} ${j.nature || ''} ${(j.jobFamilies || []).join(' ')} ${(j.subRoles || []).join(' ')} ${j.source || ''}`.toLowerCase();
@@ -1639,13 +1860,13 @@ function renderActiveChips() {
   if (STATE.subRole) chips.push({ k: 'subRole', label: STATE.subRole });
   if (STATE.sector) chips.push({ k: 'sector', label: SECTOR_SHORT[STATE.sector] || STATE.sector });
   if (STATE.nature) chips.push({ k: 'nature', label: STATE.nature });
-  if (STATE.city) chips.push({ k: 'city', label: STATE.city });
+  for (const c of STATE.cities) chips.push({ k: 'city_one', val: c, label: c });
   if (STATE.onlyRecent7d) chips.push({ k: 'onlyRecent7d', label: '近7天新开' });
   if (STATE.source !== 'all') chips.push({ k: 'source', label: STATE.source === 'my_sheet' ? '我的表格' : '开源池' });
   if (STATE.granularity !== 'all') chips.push({ k: 'granularity', label: STATE.granularity === 'single' ? '精准单岗' : '多岗专场' });
 
   const el = document.getElementById('activeChips');
-  el.innerHTML = chips.map(c => `<button class="a-chip" data-k="${c.k}">${esc(c.label)} ×</button>`).join('');
+  el.innerHTML = chips.map(c => `<button class="a-chip" data-k="${c.k}" data-v="${esc(c.val || '')}">${esc(c.label)} ×</button>`).join('');
   el.querySelectorAll('.a-chip').forEach(b => {
     b.onclick = () => {
       const k = b.dataset.k;
@@ -1653,6 +1874,7 @@ function renderActiveChips() {
       if (k === 'program') STATE.program = 'all';
       else if (k === 'family') { STATE.family = ''; STATE.subRole = ''; }
       else if (k === 'subRole') STATE.subRole = '';
+      else if (k === 'city_one') STATE.cities = STATE.cities.filter(x => x !== b.dataset.v);
       else if (k === 'onlyRecent7d') STATE.onlyRecent7d = false;
       else if (k === 'source') STATE.source = 'all';
       else if (k === 'granularity') STATE.granularity = 'all';
@@ -1663,16 +1885,119 @@ function renderActiveChips() {
   });
 }
 
+function toggleCity(cityName) {
+  ACTIVE_VIEW_ID = '';
+  if (STATE.cities.includes(cityName)) {
+    STATE.cities = STATE.cities.filter(x => x !== cityName);
+  } else {
+    STATE.cities = [...STATE.cities, cityName];
+  }
+  applyFilters(true);
+  if (CITY_MODAL_OPEN) renderCityModal();
+}
+
+function openCityModal() {
+  CITY_MODAL_OPEN = true;
+  document.getElementById('cityModalBackdrop').classList.add('open');
+  document.getElementById('cityModalBackdrop').setAttribute('aria-hidden', 'false');
+  document.getElementById('cmSearchInput').value = '';
+  renderCityModal();
+  setTimeout(() => document.getElementById('cmSearchInput').focus(), 40);
+}
+
+function closeCityModal() {
+  CITY_MODAL_OPEN = false;
+  document.getElementById('cityModalBackdrop').classList.remove('open');
+  document.getElementById('cityModalBackdrop').setAttribute('aria-hidden', 'true');
+}
+
+function renderCityModal() {
+  const pool = ALL_JOBS.filter(j => matchesBase(j, { city: true }));
+  const counts = {};
+  for (const j of pool) {
+    for (const c of (j.cities || [])) {
+      if (!c || c.length > 8) continue;
+      counts[c] = (counts[c] || 0) + 1;
+    }
+  }
+  const allCitiesSorted = Object.entries(counts)
+    .filter(([k, v]) => v >= 2 && /[\u4e00-\u9fa5A-Za-z]/.test(k))
+    .sort((a, b) => b[1] - a[1])
+    .map(([k]) => k);
+
+  document.getElementById('cmTotalHint').textContent = `当前筛选下覆盖 ${allCitiesSorted.length} 个在招城市 · 支持多选`;
+
+  const q = (document.getElementById('cmSearchInput').value || '').trim().toLowerCase();
+  let list = [];
+  if (q) {
+    const matchedProvCities = new Set();
+    for (const [prov, cs] of Object.entries(PROVINCE_CITY_MAP)) {
+      if (prov.includes(q) || q.includes(prov)) cs.forEach(c => matchedProvCities.add(c));
+    }
+    list = allCitiesSorted.filter(c => c.toLowerCase().includes(q) || matchedProvCities.has(c));
+    // Also allow selecting a typed city even if count is 1
+    if (!list.length) {
+      list = Object.keys(counts).filter(c => c.toLowerCase().includes(q));
+    }
+  } else if (CITY_MODAL_REG === 'all') {
+    list = allCitiesSorted;
+  } else {
+    const baseList = CITY_REGIONS[CITY_MODAL_REG] || [];
+    // Show cities from that region that have jobs (or are currently selected), sorted by count desc
+    list = baseList.filter(c => (counts[c] || 0) > 0 || STATE.cities.includes(c))
+      .sort((a, b) => (counts[b] || 0) - (counts[a] || 0));
+  }
+
+  document.querySelectorAll('#cmRegions .cm-reg-tab').forEach(b => {
+    b.classList.toggle('active', !q && b.dataset.reg === CITY_MODAL_REG);
+  });
+
+  const grid = document.getElementById('cmGrid');
+  if (!list.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:44px 12px;color:var(--ink-3);font-size:13px;">当前筛选下未找到该城市，试试清空搜索词或放宽其他筛选条件。</div>';
+  } else {
+    grid.innerHTML = list.slice(0, 120).map(c => {
+      const act = STATE.cities.includes(c) ? 'active' : '';
+      const cnt = counts[c] || 0;
+      return `<button class="cm-cell ${act}" data-city="${esc(c)}" title="${esc(c)} (${cnt})">
+        <span class="cm-cell-n">${esc(c)}</span>
+        <span class="cm-cell-c num">${cnt.toLocaleString()}</span>
+      </button>`;
+    }).join('');
+    grid.querySelectorAll('.cm-cell').forEach(b => {
+      b.onclick = () => toggleCity(b.dataset.city);
+    });
+  }
+
+  document.getElementById('chkIncludeNational').checked = STATE.includeNational;
+  document.getElementById('btnCmConfirm').textContent = `确定查看（${FILTERED.length.toLocaleString()} 岗）`;
+}
+
 function syncControlUI() {
   document.querySelectorAll('#progTabs .prog-tab').forEach(b => b.classList.toggle('active', b.dataset.prog === STATE.program));
   document.querySelectorAll('#natureGrid .f-pill').forEach(b => b.classList.toggle('active', b.dataset.val === STATE.nature));
-  document.querySelectorAll('#cityGrid .f-pill').forEach(b => b.classList.toggle('active', b.dataset.val === STATE.city));
+  document.querySelectorAll('#cityGrid .f-pill').forEach(b => b.classList.toggle('active', STATE.cities.includes(b.dataset.val)));
   document.querySelectorAll('#srcSeg .mini-seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === STATE.source));
   document.querySelectorAll('#granSeg .mini-seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === STATE.granularity));
   document.querySelectorAll('#viewSwitch .v-btn').forEach(b => b.classList.toggle('active', b.dataset.view === STATE.viewMode));
   document.getElementById('btnGroupCompany').classList.toggle('active', STATE.groupByCompany);
   document.getElementById('clrNature').style.display = STATE.nature ? 'inline' : 'none';
-  document.getElementById('clrCity').style.display = STATE.city ? 'inline' : 'none';
+  document.getElementById('clrCity').style.display = STATE.cities.length ? 'inline' : 'none';
+  document.getElementById('citySelCount').textContent = STATE.cities.length ? `(${STATE.cities.length})` : '';
+
+  // Surface any selected non-hot cities cleanly above the 12 hot pills
+  const extra = STATE.cities.filter(c => !HOT_SIDEBAR_CITIES.has(c));
+  const extraEl = document.getElementById('extraSelectedCities');
+  if (extra.length) {
+    extraEl.style.display = 'flex';
+    extraEl.innerHTML = extra.map(c => `<button class="sel-city-chip" data-rc="${esc(c)}">${esc(c)} ×</button>`).join('');
+    extraEl.querySelectorAll('.sel-city-chip').forEach(b => {
+      b.onclick = () => toggleCity(b.dataset.rc);
+    });
+  } else {
+    extraEl.style.display = 'none';
+    extraEl.innerHTML = '';
+  }
   document.getElementById('chkBiz').checked = STATE.onlyBiz;
   document.getElementById('chkRecent7d').checked = STATE.onlyRecent7d;
   document.getElementById('chkF500').checked = STATE.onlyF500;
@@ -1689,7 +2014,7 @@ function getAllSavedViews() {
 
 function suggestViewName() {
   const parts = [];
-  if (STATE.city) parts.push(STATE.city);
+  if (STATE.cities.length) parts.push(STATE.cities.slice(0, 2).join('/'));
   if (STATE.nature) parts.push(STATE.nature);
   if (STATE.sector) parts.push((SECTOR_SHORT[STATE.sector] || STATE.sector).split(' ')[0]);
   if (STATE.family) parts.push(STATE.family);
@@ -1706,7 +2031,7 @@ function applySavedView(view) {
   if (ACTIVE_VIEW_ID === view.id) {
     ACTIVE_VIEW_ID = '';
     Object.assign(STATE, {
-      program: 'all', family: '', subRole: '', sector: '', nature: '', city: '',
+      program: 'all', family: '', subRole: '', sector: '', nature: '', cities: [], includeNational: false,
       source: 'all', granularity: 'all', groupByCompany: false,
       onlyBiz: true, onlyRecent7d: false, onlyF500: false, onlyCode: false, onlyUrgent: false, onlyApplied: false, sort: 'smart',
     });
@@ -1715,11 +2040,13 @@ function applySavedView(view) {
     return;
   }
   ACTIVE_VIEW_ID = view.id;
+  const vs = view.state || {};
+  const loadedCities = Array.isArray(vs.cities) ? [...vs.cities] : (vs.city ? [vs.city] : []);
   Object.assign(STATE, {
-    program: 'all', family: '', subRole: '', sector: '', nature: '', city: '',
+    program: 'all', family: '', subRole: '', sector: '', nature: '', cities: [], includeNational: false,
     source: 'all', granularity: 'all', groupByCompany: false,
     onlyBiz: false, onlyRecent7d: false, onlyF500: false, onlyCode: false, onlyUrgent: false, onlyApplied: false, sort: 'smart',
-  }, view.state || {});
+  }, vs, { cities: loadedCities });
   document.getElementById('searchInput').value = view.query || '';
   AI_SCORES = null;
   document.getElementById('aiBanner').classList.remove('show');
@@ -2395,6 +2722,8 @@ async function boot() {
 
   document.getElementById('navTotalBadge').textContent = `${ALL_JOBS.length.toLocaleString()} 在招`;
   document.getElementById('syncTimeLabel').textContent = db.lastSyncedAt ? `同步 ${db.lastSyncedAt.slice(5, 16)}` : '';
+  const uniqueCityCount = new Set(ALL_JOBS.flatMap(j => j.cities || [])).size;
+  document.getElementById('btnOpenCityModal').textContent = `全部 ${Math.min(uniqueCityCount, 200)}+ 城 ▸`;
   updateGlobalCounters();
 
   const params = new URLSearchParams(location.search);
@@ -2407,6 +2736,7 @@ async function boot() {
     if (['技术', '医疗教育', '设计'].includes(STATE.family)) STATE.onlyBiz = false;
   }
   if (params.get('prog')) STATE.program = params.get('prog');
+  if (params.get('city')) STATE.cities = params.get('city').split(',').map(s => s.trim()).filter(Boolean);
 
   // Wire Controls
   document.getElementById('btnToggleFilter').onclick = () => {
@@ -2421,11 +2751,35 @@ async function boot() {
     b.onclick = () => { STATE.nature = STATE.nature === b.dataset.val ? '' : b.dataset.val; applyFilters(true); };
   });
   document.querySelectorAll('#cityGrid .f-pill').forEach(b => {
-    b.onclick = () => { STATE.city = STATE.city === b.dataset.val ? '' : b.dataset.val; applyFilters(true); };
+    b.onclick = () => toggleCity(b.dataset.val);
   });
   document.getElementById('clrNature').onclick = () => { STATE.nature = ''; applyFilters(true); };
   document.getElementById('clrSector').onclick = () => { STATE.sector = ''; applyFilters(true); };
-  document.getElementById('clrCity').onclick = () => { STATE.city = ''; applyFilters(true); };
+  document.getElementById('clrCity').onclick = () => { STATE.cities = []; applyFilters(true); if (CITY_MODAL_OPEN) renderCityModal(); };
+  document.getElementById('btnOpenCityModal').onclick = openCityModal;
+  document.getElementById('btnCloseCityModal').onclick = closeCityModal;
+  document.getElementById('btnCmConfirm').onclick = closeCityModal;
+  document.getElementById('cityModalBackdrop').onclick = e => { if (e.target.id === 'cityModalBackdrop') closeCityModal(); };
+  document.getElementById('btnCmClear').onclick = () => { STATE.cities = []; applyFilters(true); renderCityModal(); };
+  document.getElementById('chkIncludeNational').onchange = e => { STATE.includeNational = e.target.checked; applyFilters(true); renderCityModal(); };
+  document.getElementById('cmSearchInput').addEventListener('input', renderCityModal);
+  document.querySelectorAll('#cmRegions .cm-reg-tab').forEach(b => {
+    b.onclick = () => {
+      document.getElementById('cmSearchInput').value = '';
+      CITY_MODAL_REG = b.dataset.reg;
+      renderCityModal();
+    };
+  });
+  document.querySelectorAll('.cm-cluster-btn').forEach(b => {
+    b.onclick = () => {
+      const list = CITY_CLUSTERS[b.dataset.cluster] || [];
+      ACTIVE_VIEW_ID = '';
+      STATE.cities = Array.from(new Set([...STATE.cities, ...list]));
+      applyFilters(true);
+      renderCityModal();
+      toast(`已加入「${b.dataset.cluster}」都市圈（${list.join('·')}）`);
+    };
+  });
   document.getElementById('btnToggleSectors').onclick = () => { SHOW_ALL_SECTORS = !SHOW_ALL_SECTORS; renderSectorFacet(); };
 
   document.querySelectorAll('#srcSeg .mini-seg-btn').forEach(b => {
@@ -2474,7 +2828,7 @@ async function boot() {
     if (!name) return;
     const snap = {
       program: STATE.program, family: STATE.family, subRole: STATE.subRole,
-      sector: STATE.sector, nature: STATE.nature, city: STATE.city,
+      sector: STATE.sector, nature: STATE.nature, cities: [...STATE.cities], includeNational: STATE.includeNational,
       source: STATE.source, granularity: STATE.granularity, groupByCompany: STATE.groupByCompany,
       onlyBiz: STATE.onlyBiz, onlyRecent7d: STATE.onlyRecent7d, onlyF500: STATE.onlyF500,
       onlyCode: STATE.onlyCode, onlyUrgent: STATE.onlyUrgent, onlyApplied: STATE.onlyApplied, sort: STATE.sort,
@@ -2531,7 +2885,7 @@ async function boot() {
   document.getElementById('btnResetFilters').onclick = () => {
     ACTIVE_VIEW_ID = '';
     Object.assign(STATE, {
-      program: 'all', family: '', subRole: '', sector: '', nature: '', city: '',
+      program: 'all', family: '', subRole: '', sector: '', nature: '', cities: [], includeNational: false,
       source: 'all', granularity: 'all', groupByCompany: false,
       onlyBiz: true, onlyRecent7d: false, onlyF500: false, onlyCode: false, onlyUrgent: false, onlyApplied: false, sort: 'smart',
     });
@@ -2552,6 +2906,10 @@ async function boot() {
 
   // Keyboard Triage Shortcuts (Linear / Gmail / Hiring.cafe pattern)
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && CITY_MODAL_OPEN) {
+      closeCityModal();
+      return;
+    }
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
       if (e.key === 'Escape') document.activeElement.blur();
       return;
