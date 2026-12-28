@@ -1,0 +1,16 @@
+name = "resume-craft-edge"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# 1. Create free D1 DB: `npx wrangler d1 create resume-craft-pulse`
+# 2. Run schema: `npx wrangler d1 execute resume-craft-pulse --remote --file=schema.sql`
+# 3. Put the returned database_id below and deploy: `npx wrangler deploy`
+[[d1_databases]]
+binding = "DB"
+database_name = "resume-craft-pulse"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[vars]
+# Optional: forward incoming Cloudflare Email Routing OTPs to your local/cloud webhook
+# OTP_WEBHOOK_URL = "https://your-tunnel-or-server.example.com/api/otp/webhook"
+# Set secret via: npx wrangler secret put OTP_WEBHOOK_TOKEN
