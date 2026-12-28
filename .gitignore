@@ -19,6 +19,8 @@ data/*.log
 
 # Personal exported PDFs & temp files
 output/
+_site/
+release_assets/
 *.pdf
 __pycache__/
 *.pyc

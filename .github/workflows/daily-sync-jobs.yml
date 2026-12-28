@@ -28,6 +28,21 @@ jobs:
           TDOCS_OPEN_ID: ${{ secrets.TDOCS_OPEN_ID }}
         run: |
           python3 scripts/sync_jobs.py
+      - name: Package Compressed Data & Browser Extension for GitHub Release
+        run: |
+          mkdir -p release_assets
+          gzip -9 -c data/jobs_db.json > release_assets/jobs_db.json.gz
+          gzip -9 -c data/wiki_db.json > release_assets/wiki_db.json.gz
+          python3 -c '
+          import sys; sys.path.insert(0, "scripts"); import otp_broker
+          open("release_assets/resume-craft-autofill-extension.zip", "wb").write(otp_broker.build_extension_zip_bytes())
+          '
+      - name: Publish Rolling Release (data-latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view data-latest >/dev/null 2>&1 || gh release create data-latest --title "Daily Jobs Snapshot & Chrome/Edge Extension" --notes "自动更新：压缩岗位全库 (jobs_db.json.gz)、校招资料库 (wiki_db.json.gz) 与最新版自动填表浏览器插件。"
+          gh release upload data-latest release_assets/jobs_db.json.gz release_assets/wiki_db.json.gz release_assets/resume-craft-autofill-extension.zip --clobber
       - name: Commit Updated Jobs & Wiki DB
         run: |
           git config user.name "resume-craft-bot"
