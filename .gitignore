@@ -1,6 +1,14 @@
 # Local secrets, personal credentials & runtime state (NEVER commit)
 data/sync_config.json
+data/otp_config.json
+data/autofill_profile.json
+data/apply_queue.json
 data/career_memory.json
+data/resume_variants.json
+data/digest_config.json
+data/resume_craft.db
+data/resume_craft.db-shm
+data/resume_craft.db-wal
 data/HANDOFF_MEMORY.md
 data/imports/*
 !data/imports/.gitkeep
