@@ -261,3 +261,103 @@ button, input, select, textarea { font-family: inherit; }
   white-space: nowrap;
 }
 .rc-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ===== Global Cmd+K Command Palette ===== */
+.rc-cmdk-trigger kbd {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--ink-3);
+}
+.rc-cmdk-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(4px);
+  z-index: 10000;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10vh 16px 24px;
+}
+.rc-cmdk-overlay.open { display: flex; }
+.rc-cmdk-box {
+  width: 100%;
+  max-width: 640px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.rc-cmdk-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.rc-cmdk-ico {
+  width: 24px; height: 24px; border-radius: 6px;
+  background: var(--surface-subtle); color: var(--ink-2);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; flex-shrink: 0;
+}
+.rc-cmdk-inp {
+  flex: 1; border: none; outline: none; background: transparent;
+  font-size: 14.5px; color: var(--ink-1);
+}
+.rc-cmdk-body {
+  max-height: 410px;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rc-cmdk-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.rc-cmdk-item:hover, .rc-cmdk-item.active {
+  background: var(--accent-soft);
+}
+.rc-cmdk-main { min-width: 0; flex: 1; }
+.rc-cmdk-t {
+  font-size: 13.5px; font-weight: 600; color: var(--ink-1);
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.rc-cmdk-s {
+  font-size: 12px; color: var(--ink-3); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rc-cmdk-empty { padding: 28px 14px; text-align: center; font-size: 13px; color: var(--ink-3); }
+.rc-cmdk-foot {
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+/* ===== Mobile PWA Responsive Base ===== */
+@media (max-width: 720px) {
+  .rc-nav-inner { padding: 0 12px; gap: 8px; }
+  .rc-brand span:last-child { display: none; }
+  .rc-nav-link { padding: 0 9px; font-size: 12.5px; }
+  .rc-cmdk-trigger span { display: none; }
+  .rc-cmdk-foot { flex-direction: column; gap: 4px; }
+}

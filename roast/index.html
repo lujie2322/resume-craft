@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>简历毒舌照妖镜 · 5 秒测 AI 味与 HR 停留秒数 · Resume-Craft</title>
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="stylesheet" href="/assets/theme.css" />
+<style>
+  .roast-page { max-width: 1120px; margin: 0 auto; padding: 32px 24px 80px; display: flex; flex-direction: column; gap: 22px; }
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #1d4ed8 100%);
+    color: #fff; border-radius: var(--radius-lg); padding: 28px 30px;
+    display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;
+  }
+  .hero h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .hero p { font-size: 13.5px; color: #cbd5e1; margin-top: 6px; max-width: 620px; line-height: 1.65; }
+
+  .layout { display: grid; grid-template-columns: 1fr 1.05fr; gap: 20px; align-items: start; }
+  .card-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 22px 24px; display: flex; flex-direction: column; gap: 15px;
+  }
+
+  .score-hero {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 20px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border);
+  }
+  .score-num { font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+  .tier-title { font-size: 20px; font-weight: 800; }
+  .stay-pill {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 6px;
+    padding: 4px 10px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 600; color: var(--ink-2);
+  }
+
+  .dim-list { display: flex; flex-direction: column; gap: 9px; }
+  .dim-row { display: grid; grid-template-columns: 96px 1fr 40px; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 600; }
+  .bar-bg { height: 8px; border-radius: 99px; background: var(--surface-subtle); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+
+  .roast-item {
+    padding: 11px 13px; border-radius: 10px; background: var(--bg); border-left: 3px solid var(--ink-1);
+    font-size: 13px; line-height: 1.6; color: var(--ink-2);
+  }
+  .rw-item {
+    padding: 11px 13px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--border);
+    font-size: 12.5px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .drop-bar {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px dashed var(--border-strong);
+  }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <nav class="rc-nav">
+    <div class="rc-nav-inner">
+      <a class="rc-brand" href="/"><span class="rc-logo">RC</span><span>Resume-Craft</span></a>
+      <div class="rc-nav-links">
+        <a class="rc-nav-link" href="/">首页</a>
+        <a class="rc-nav-link" href="/jobs/index.html">投递大厅</a>
+        <a class="rc-nav-link" href="/radar/index.html">实战指挥舱</a>
+        <a class="rc-nav-link active" href="/roast/index.html">简历照妖镜</a>
+        <a class="rc-nav-link" href="/wiki/index.html">校招资料库</a>
+        <a class="rc-nav-link" href="/editor/index.html">简历画布</a>
+        <a class="rc-nav-link" href="/apply/index.html">自动投递</a>
+        <a class="rc-nav-link" href="/sync/index.html">同步与记忆</a>
+      </div>
+      <div class="rc-nav-right">
+        <a class="btn btn-sm btn-primary" href="/editor/index.html">去免费画布改简历 →</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="roast-page">
+    <section class="hero">
+      <div>
+        <h1>🔥 简历毒舌照妖镜 · 去 AI 味体检</h1>
+        <p>大厂 HR 看一份校招简历平均只花 6 秒。丢进你的 PDF 或纯文本，5 秒查出“赋能/闭环/抓手”AI 黑话、打工人口吻动词与量化黑洞，一键导出 3:4 小红书爆款诊断长图。</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="btnUseActive" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.28);">⚡ 测我当前档案简历</button>
+      </div>
+    </section>
+
+    <section class="layout">
+      <div class="card-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <strong style="font-size:15px;">1. 选择目标赛道 & 放入简历</strong>
+          <select class="select" id="trackSel">
+            <option value="运营/内容">运营 / 内容增长</option>
+            <option value="销售/BD">销售 / BD 商业化</option>
+            <option value="市场/营销">市场 / 品牌营销</option>
+            <option value="管培/HR">管培生 / HR 职能</option>
+            <option value="通用商科">通用商科 / 综合</option>
+          </select>
+        </div>
+
+        <div class="drop-bar">
+          <label class="btn btn-sm btn-accent-soft" style="cursor:pointer;">
+            📄 上传 PDF / DOCX 自动提取
+            <input type="file" id="pdfInput" accept=".pdf,.docx,.txt" style="display:none;" />
+          </label>
+          <button class="btn btn-sm" id="btnSampleBad">🤡 填入一段“AI味灾难简历”试试</button>
+          <span style="font-size:12px;color:var(--ink-3);" id="parseHint">100% 本地解析，不泄露隐私</span>
+        </div>
+
+        <textarea class="textarea" id="resumeTxt" rows="15" placeholder="直接粘贴你的简历正文（经历 + 项目 + 技能），或点上方按钮导入 PDF / 测当前简历…"></textarea>
+
+        <button class="btn btn-primary btn-lg" id="btnRoast">🔍 立刻照妖（5 秒出毒舌诊断）</button>
+      </div>
+
+      <div class="card-box" id="reportCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <strong style="font-size:15px;">2. 毒舌体检报告</strong>
+          <button class="btn btn-sm btn-accent-soft" id="btnExportCard" disabled>📸 导出 3:4 小红书诊断长图</button>
+        </div>
+
+        <div id="reportBody" style="display:flex;flex-direction:column;gap:14px;">
+          <div style="padding:48px 20px;text-align:center;color:var(--ink-3);font-size:13.5px;">
+            点击左侧「立刻照妖」或「测我当前档案简历」，实时生成段位评估、AI 黑话红线定位与可分享诊断卡。
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script src="/assets/command_palette.js"></script>
+<script>
+const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+let lastReport = null;
+
+function toast(msg) {
+  let t = document.getElementById("rcGlobalToast");
+  if (!t) { t = document.createElement("div"); t.id = "rcGlobalToast"; t.className = "rc-toast"; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t.__tm); t.__tm = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function renderReport(r) {
+  lastReport = r;
+  document.getElementById("btnExportCard").disabled = false;
+  const dims = [
+    ["去 AI 味", r.dimensions.antiAi],
+    ["量化密度", r.dimensions.quant],
+    ["动词力度", r.dimensions.verb],
+    ["赛道 ATS 词", r.dimensions.ats],
+    ["版面信息量", r.dimensions.layout],
+  ];
+  const colorOf = (v) => v >= 80 ? "#10b981" : v >= 60 ? "#2563eb" : "#e11d48";
+
+  document.getElementById("reportBody").innerHTML = `
+    <div class="score-hero">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="tag" style="background:${r.tierColor};color:#fff;">${esc(r.tierBadge)}</span>
+          <span class="tier-title" style="color:${r.tierColor};">${esc(r.tier)}</span>
+        </div>
+        <div class="stay-pill">⏱ 预计 HR 停留：<strong>${r.hrStaySeconds} 秒</strong> · 目标赛道：${esc(r.targetTrack)}</div>
+      </div>
+      <div class="score-num num" style="color:${r.tierColor};">${r.overallScore}</div>
+    </div>
+
+    <div class="dim-list">
+      ${dims.map(([lbl, val]) => `
+        <div class="dim-row">
+          <span>${lbl}</span>
+          <div class="bar-bg"><div class="bar-fill" style="width:${val}%;background:${colorOf(val)};"></div></div>
+          <span class="num" style="text-align:right;color:${colorOf(val)};">${val}</span>
+        </div>
+      `).join("")}
+    </div>
+
+    <div>
+      <strong style="font-size:13px;display:block;margin-bottom:8px;">🧨 毒舌核心诊断</strong>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${(r.roasts || []).map(x => `<div class="roast-item">${esc(x)}</div>`).join("")}
+      </div>
+    </div>
+
+    <div>
+      <strong style="font-size:13px;display:block;margin-bottom:6px;">🚨 AI 黑话 & 赛道词扫描</strong>
+      <div class="chips">
+        ${(r.hitCliches || []).map(c => `<span class="tag tag-danger">⛔ ${esc(c.word)} ×${c.count}</span>`).join("") || `<span class="tag tag-ok">✅ 零 AI 黑话</span>`}
+        ${(r.keywordHits || []).slice(0, 6).map(k => `<span class="tag tag-ok">✓ ${esc(k)}</span>`).join("")}
+        ${(r.keywordMisses || []).slice(0, 5).map(k => `<span class="tag tag-warn">缺：${esc(k)}</span>`).join("")}
+      </div>
+    </div>
+
+    ${(r.rewrites || []).length ? `
+      <div>
+        <strong style="font-size:13px;display:block;margin-bottom:6px;">🛠️ 改写示范（直接去免费画布套用）</strong>
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          ${r.rewrites.map(rw => `
+            <div class="rw-item">
+              <div style="color:var(--danger);"><strong>问题：</strong>${esc(rw.issue)} — “${esc(rw.before)}”</div>
+              <div style="color:var(--ok);"><strong>改法：</strong>${esc(rw.after)}</div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    ` : ""}
+  `;
+}
+
+async function runRoast(useActive = false) {
+  const payload = {
+    text: useActive ? "" : document.getElementById("resumeTxt").value,
+    useActiveResume: useActive,
+    track: document.getElementById("trackSel").value,
+  };
+  const r = await (await fetch("/api/roast", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })).json();
+  if (!r.ok) { toast(r.error || "诊断失败"); return; }
+  renderReport(r);
+}
+
+document.getElementById("btnRoast").onclick = () => runRoast(false);
+document.getElementById("btnUseActive").onclick = () => runRoast(true);
+document.getElementById("btnSampleBad").onclick = () => {
+  document.getElementById("resumeTxt").value =
+`实习经历：某互联网科技公司 运营实习生
+- 负责协助部门进行日常内容运营，深度参与品牌生态建设，持续赋能业务全链路闭环。
+- 参与团队多维度活动策划，打通底层逻辑，用组合拳有效提升了用户活跃度，获得领导高度认可。
+- 帮助完成公众号排班和社群维护，配合跨部门拉通对齐，沉淀方法论。`;
+  runRoast(false);
+};
+
+document.getElementById("pdfInput").onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  document.getElementById("parseHint").textContent = `正在解析 ${f.name}…`;
+  if (f.name.toLowerCase().endsWith(".txt")) {
+    document.getElementById("resumeTxt").value = await f.text();
+    document.getElementById("parseHint").textContent = `已载入 ${f.name}`;
+    runRoast(false);
+    return;
+  }
+  const b64 = await new Promise((res) => { const rd = new FileReader(); rd.onload = () => res(rd.result); rd.readAsDataURL(f); });
+  const resp = await (await fetch("/api/parse-resume", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ filename: f.name, dataBase64: b64 }),
+  })).json();
+  if (!resp.ok || !resp.resume) {
+    document.getElementById("parseHint").textContent = resp.error || "解析失败";
+    return;
+  }
+  const r = resp.resume;
+  const lines = [(r.basics || {}).name || ""];
+  (r.education || []).forEach(ed => lines.push(`${ed.school || ""} ${ed.major || ""}`));
+  (r.sections || []).forEach(sec => {
+    (sec.items || []).forEach(it => {
+      lines.push(`${it.org || ""} ${it.role || ""}`);
+      (it.bullets || []).forEach(b => lines.push(`- ${b.label ? b.label + "：" : ""}${b.text || ""}`));
+    });
+  });
+  document.getElementById("resumeTxt").value = lines.filter(Boolean).join("\n");
+  document.getElementById("parseHint").textContent = `✅ 已反解析 ${f.name}`;
+  runRoast(false);
+};
+
+// Render viral 3:4 Xiaohongshu Diagnosis Card PNG (900 x 1200)
+document.getElementById("btnExportCard").onclick = () => {
+  if (!lastReport) return;
+  const r = lastReport;
+  const canvas = document.createElement("canvas");
+  canvas.width = 900; canvas.height = 1200;
+  const ctx = canvas.getContext("2d");
+
+  // Clean editorial background
+  const grad = ctx.createLinearGradient(0, 0, 900, 1200);
+  grad.addColorStop(0, "#0f172a"); grad.addColorStop(0.32, "#1e293b"); grad.addColorStop(0.321, "#f6f7f9"); grad.addColorStop(1, "#f6f7f9");
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 900, 1200);
+
+  // Header
+  ctx.fillStyle = "#94a3b8"; ctx.font = "600 22px -apple-system,PingFang SC,sans-serif";
+  ctx.fillText("RESUME-CRAFT · 简历毒舌照妖镜报告", 56, 76);
+
+  ctx.fillStyle = "#ffffff"; ctx.font = "800 54px -apple-system,PingFang SC,sans-serif";
+  ctx.fillText(r.tier, 56, 158);
+
+  ctx.fillStyle = "#cbd5e1"; ctx.font = "500 26px -apple-system,PingFang SC,sans-serif";
+  ctx.fillText(`目标赛道：${r.targetTrack}   ·   预计 HR 停留 ${r.hrStaySeconds} 秒`, 56, 214);
+
+  // Big Score Badge
+  ctx.fillStyle = r.tierColor;
+  ctx.beginPath(); ctx.roundRect(690, 88, 154, 154, 28); ctx.fill();
+  ctx.fillStyle = "#ffffff"; ctx.font = "800 72px -apple-system,sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(String(r.overallScore), 767, 178);
+  ctx.font = "600 22px -apple-system,PingFang SC,sans-serif";
+  ctx.fillText(r.tierBadge, 767, 218);
+  ctx.textAlign = "left";
+
+  // White card
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.roundRect(48, 300, 804, 800, 26); ctx.fill();
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 2; ctx.stroke();
+
+  // 5 Dimension bars
+  const dims = [
+    ["去 AI 味", r.dimensions.antiAi],
+    ["量化密度", r.dimensions.quant],
+    ["动词力度", r.dimensions.verb],
+    ["赛道 ATS", r.dimensions.ats],
+    ["信息密度", r.dimensions.layout],
+  ];
+  let y = 365;
+  ctx.fillStyle = "#0f172a"; ctx.font = "700 26px -apple-system,PingFang SC,sans-serif";
+  ctx.fillText("五维硬核体检", 88, y); y += 44;
+
+  dims.forEach(([lbl, val]) => {
+    ctx.fillStyle = "#334155"; ctx.font = "600 22px -apple-system,PingFang SC,sans-serif";
+    ctx.fillText(lbl, 88, y);
+    ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.roundRect(220, y - 18, 520, 18, 9); ctx.fill();
+    ctx.fillStyle = val >= 80 ? "#10b981" : val >= 60 ? "#2563eb" : "#e11d48";
+    ctx.beginPath(); ctx.roundRect(220, y - 18, Math.max(16, (val / 100) * 520), 18, 9); ctx.fill();
+    ctx.fillStyle = "#0f172a"; ctx.font = "700 22px -apple-system,sans-serif";
+    ctx.fillText(String(val), 762, y);
+    y += 46;
+  });
+
+  // Roasts text wrap
+  y += 28;
+  ctx.fillStyle = "#0f172a"; ctx.font = "700 26px -apple-system,PingFang SC,sans-serif";
+  ctx.fillText("HR 毒舌批注", 88, y); y += 42;
+  ctx.fillStyle = "#334155"; ctx.font = "500 22px -apple-system,PingFang SC,sans-serif";
+
+  function drawWrapped(text, startX, startY, maxW, lineH) {
+    let line = "", curY = startY;
+    for (const ch of text) {
+      if (ctx.measureText(line + ch).width > maxW) {
+        ctx.fillText(line, startX, curY);
+        line = ch; curY += lineH;
+      } else {
+        line += ch;
+      }
+    }
+    if (line) { ctx.fillText(line, startX, curY); curY += lineH; }
+    return curY;
+  }
+
+  (r.roasts || []).slice(0, 3).forEach((rt, idx) => {
+    y = drawWrapped(`${idx + 1}. ${rt}`, 88, y, 720, 34) + 14;
+  });
+
+  // Footer
+  ctx.fillStyle = "#64748b"; ctx.font = "600 20px -apple-system,PingFang SC,sans-serif";
+  ctx.fillText("Local-First 免费简历画布 × 18,000+ 官方校招直投 · Resume-Craft", 56, 1152);
+
+  const a = document.createElement("a");
+  a.download = `resume-roast-${r.overallScore}.png`;
+  a.href = canvas.toDataURL("image/png");
+  a.click();
+  toast("📸 3:4 小红书诊断长图已导出！");
+};
+
+// Auto-run active resume roast on first visit for instant wow factor
+runRoast(true);
+</script>
+</body>
+</html>

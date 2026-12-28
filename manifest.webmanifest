@@ -1,0 +1,23 @@
+{
+  "name": "Resume-Craft · 2027 校招求职操作系统",
+  "short_name": "Resume-Craft",
+  "description": "18,000+ 官方校招直投、BOSS 副驾驶、面试日历与战前作战卡、简历照妖镜与免费自由画布",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "投递大厅", "url": "/jobs/index.html" },
+    { "name": "实战指挥舱", "url": "/radar/index.html" },
+    { "name": "校招资料库", "url": "/wiki/index.html" },
+    { "name": "简历照妖镜", "url": "/roast/index.html" }
+  ]
+}

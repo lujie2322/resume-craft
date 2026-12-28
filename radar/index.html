@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>实战指挥舱 · 作战卡 × 面试日历 × 桑基图战报 × 复盘 · Resume-Craft</title>
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="stylesheet" href="/assets/theme.css" />
+<style>
+  .radar-page { max-width: 1240px; margin: 0 auto; padding: 28px 24px 80px; display: flex; flex-direction: column; gap: 20px; }
+  .hero-bar {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 22px 26px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .hero-bar h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .hero-bar p { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+
+  .tab-bar {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px;
+  }
+  .r-tab {
+    height: 36px; padding: 0 15px; border-radius: 9px; border: 1px solid transparent;
+    background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.14s;
+  }
+  .r-tab:hover { background: var(--surface-subtle); color: var(--ink-1); }
+  .r-tab.active { background: var(--ink-1); color: #fff; }
+
+  .pane { display: none; flex-direction: column; gap: 18px; }
+  .pane.active { display: flex; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .panel-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 20px 22px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .panel-head h2 { font-size: 16px; font-weight: 700; }
+  .panel-head small { font-size: 12px; color: var(--ink-3); }
+
+  .bc-search { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .bc-item {
+    padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid #eef0f3;
+    display: flex; flex-direction: column; gap: 6px; font-size: 13px;
+  }
+  .bc-item strong { color: var(--ink-1); }
+  .bc-trap { font-size: 12px; color: var(--danger); background: var(--danger-soft); padding: 6px 9px; border-radius: 7px; }
+  .bc-hint { font-size: 12px; color: var(--ink-2); background: var(--surface); border: 1px dashed var(--border-strong); padding: 6px 9px; border-radius: 7px; }
+
+  /* Calendar */
+  .ev-row {
+    padding: 13px 16px; border-radius: 11px; background: var(--bg); border: 1px solid #eef0f3;
+    display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .ev-row.conflict { border-color: var(--danger); background: var(--danger-soft); }
+  .ev-time { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--accent); }
+
+  /* Sankey Canvas */
+  .sankey-wrap {
+    background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    overflow-x: auto;
+  }
+  .kpi-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .kpi { background: var(--bg); border: 1px solid #eef0f3; border-radius: 10px; padding: 12px 14px; }
+  .kpi-v { font-size: 22px; font-weight: 700; color: var(--ink-1); }
+  .kpi-k { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .md-pre {
+    background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 14px 16px;
+    font-family: var(--mono); font-size: 12px; line-height: 1.7; white-space: pre-wrap; max-height: 360px; overflow-y: auto;
+  }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip-btn {
+    padding: 5px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface);
+    font-size: 12px; color: var(--ink-2); cursor: pointer;
+  }
+  .chip-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+  @media (max-width: 960px) {
+    .grid-3, .grid-2, .kpi-strip { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <nav class="rc-nav">
+    <div class="rc-nav-inner">
+      <a class="rc-brand" href="/"><span class="rc-logo">RC</span><span>Resume-Craft</span></a>
+      <div class="rc-nav-links">
+        <a class="rc-nav-link" href="/">首页</a>
+        <a class="rc-nav-link" href="/jobs/index.html">投递大厅</a>
+        <a class="rc-nav-link active" href="/radar/index.html">实战指挥舱</a>
+        <a class="rc-nav-link" href="/roast/index.html">简历照妖镜</a>
+        <a class="rc-nav-link" href="/wiki/index.html">校招资料库</a>
+        <a class="rc-nav-link" href="/editor/index.html">简历画布</a>
+        <a class="rc-nav-link" href="/apply/index.html">自动投递</a>
+        <a class="rc-nav-link" href="/sync/index.html">同步与记忆</a>
+      </div>
+      <div class="rc-nav-right">
+        <a class="btn btn-sm btn-accent-soft" href="/api/calendar.ics">🗓️ 订阅日历 .ics</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="radar-page">
+    <section class="hero-bar">
+      <div>
+        <h1>🎯 秋招实战指挥舱</h1>
+        <p>一站收口面试前 5 分钟作战卡（防多版本穿帮）、.ics 冲突日历、Sankey 投递战报图、面试复盘与 BOSS 排雷晨报。</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn" href="/roast/index.html">🔥 简历毒舌照妖镜</a>
+        <a class="btn btn-primary" href="/apply/index.html">⚡ 自动投递 & BOSS 扩展</a>
+      </div>
+    </section>
+
+    <div class="tab-bar" id="tabBar">
+      <button class="r-tab active" data-tab="battlecard">🛡️ 战前 5 分钟作战卡</button>
+      <button class="r-tab" data-tab="calendar">🗓️ 笔面试日历 & 冲突预警</button>
+      <button class="r-tab" data-tab="sankey">📊 秋招 Sankey 战报图</button>
+      <button class="r-tab" data-tab="review">🎙️ 面试录音/逐字稿复盘</button>
+      <button class="r-tab" data-tab="digest">🌅 每日晨报 × BOSS 排雷台</button>
+    </div>
+
+    <!-- TAB 1: Battlecard -->
+    <section class="pane active" id="pane-battlecard">
+      <div class="panel-card">
+        <div class="bc-search">
+          <input class="input" id="bcCompany" placeholder="输入即将面试的公司名（如：字节跳动、美的、小红书）" style="flex:1;min-width:220px;" value="字节跳动" />
+          <input class="input" id="bcRole" placeholder="目标岗位（可选，如：内容运营 / 商业化销售）" style="width:240px;" />
+          <select class="select" id="bcVariant">
+            <option value="auto">✨ 自动匹配投递版本</option>
+            <option value="master">通用主档</option>
+            <option value="ops_content">运营 / 内容增长版</option>
+            <option value="sales_bd">销售 / BD 商业化版</option>
+            <option value="marketing">市场 / 品牌营销版</option>
+            <option value="mt_hr">管培生 / HR 职能版</option>
+          </select>
+          <button class="btn btn-primary" id="bcLoadBtn">生成作战卡</button>
+        </div>
+        <div class="chip-row" id="bcQuickChips"></div>
+      </div>
+
+      <div class="grid-3" id="bcResult">
+        <div class="panel-card">
+          <div class="panel-head"><h2>📄 当初投递的简历快照</h2><span class="tag tag-accent" id="bcVarBadge">--</span></div>
+          <div id="bcResumeBox" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-head"><h2>🏢 公司情报 & 红绿灯打卡</h2><span class="tag" id="bcPulseBadge">--</span></div>
+          <div id="bcIntelBox" style="display:flex;flex-direction:column;gap:10px;"></div>
+          <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+            <strong style="font-size:12.5px;">匿名更新该公司最新进度：</strong>
+            <div class="chip-row" id="bcPulseStageBtns"></div>
+            <div class="chip-row" id="bcPulseTagBtns"></div>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-head"><h2>⚔️ 5 道防穿帮高压追问</h2><small>基于真实经历</small></div>
+          <div id="bcGrillBox" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Calendar -->
+    <section class="pane" id="pane-calendar">
+      <div class="grid-2">
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>➕ 添加笔试 / 面试日程</h2>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm" id="calSyncMailBtn">📧 从邮箱扫日程</button>
+              <a class="btn btn-sm btn-accent-soft" href="/api/calendar.ics">下载 .ics 订阅</a>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>公司名称</label><input class="input" id="calComp" placeholder="如：字节跳动" /></div>
+            <div class="field"><label>阶段类型</label>
+              <select class="select" id="calStage">
+                <option value="面试邀请">一面 / 业务面</option>
+                <option value="二面/终面">二面 / 终面 / HR面</option>
+                <option value="在线笔试">在线笔试</option>
+                <option value="行测测评">行测 / 性格测评 DDL</option>
+              </select>
+            </div>
+            <div class="field"><label>开始时间</label><input class="input" id="calStart" type="datetime-local" /></div>
+            <div class="field"><label>结束时间</label><input class="input" id="calEnd" type="datetime-local" /></div>
+          </div>
+          <div class="field"><label>会议链接 / 笔试网址</label><input class="input" id="calUrl" placeholder="https://meeting.tencent.com/..." /></div>
+          <div class="field"><label>备注（岗位 / 面试官 / 房间号）</label><input class="input" id="calNotes" placeholder="商业化运营实习一面，使用运营版简历" /></div>
+          <button class="btn btn-primary" id="calAddBtn">保存日程并检测时间冲突</button>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>📅 笔面试时间轴与冲突雷达</h2>
+            <span class="tag" id="calConflictTag">检测中</span>
+          </div>
+          <div id="calList" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Sankey Funnel -->
+    <section class="pane" id="pane-sankey">
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2>📊 2027 校招投递 Sankey 漏斗战报图</h2>
+            <small id="sankeySub">自动聚合官网直投 / BOSS直聘 / 内推全渠道数据，一键导出高清 PNG 分享小红书与脉脉</small>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);cursor:pointer;">
+              <input type="checkbox" id="sankeyDemoToggle" /> 预览示例数据（86投3Offer）
+            </label>
+            <input class="input" id="sankeyTitleInp" value="2027 商科秋招投递复盘" style="width:190px;height:30px;" />
+            <button class="btn btn-primary btn-sm" id="sankeyExportBtn">📸 导出高清战报 PNG</button>
+          </div>
+        </div>
+        <div class="kpi-strip" id="sankeyKpis"></div>
+        <div class="sankey-wrap">
+          <svg id="sankeySvg" viewBox="0 0 960 440" width="100%" style="max-width:960px;display:block;margin:0 auto;"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Interview Review -->
+    <section class="pane" id="pane-review">
+      <div class="grid-2">
+        <div class="panel-card">
+          <div class="panel-head"><h2>🎙️ 面试录音 / 逐字稿智能复盘</h2><small>支持本机 mlx-whisper</small></div>
+          <div class="grid-2">
+            <div class="field"><label>公司名称</label><input class="input" id="revComp" placeholder="如：美团" /></div>
+            <div class="field"><label>岗位 & 轮次</label><input class="input" id="revRole" placeholder="运营实习 · 一面" /></div>
+          </div>
+          <div class="field">
+            <label>上传录音文件（可选，.m4a / .mp3 / .wav，需本机已装 whisper）</label>
+            <input class="input" id="revAudio" type="file" accept="audio/*" style="padding-top:5px;" />
+          </div>
+          <div class="field">
+            <label>或直接粘贴飞书妙记 / 腾讯会议 / 语音备忘录逐字稿（按 问：/答：分行效果最佳）</label>
+            <textarea class="textarea" id="revText" rows="7" placeholder="问：请介绍你最有成就感的一次拉新项目？&#10;答：我在校园做了一个项目，负责宣传和建群...&#10;问：如果预算减半你怎么做？&#10;答：我会聚焦转化最高的渠道..."></textarea>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);cursor:pointer;">
+            <input type="checkbox" id="revSaveWiki" checked /> 复盘后一键同步沉淀到「校招资料库 · 面经拆解」
+          </label>
+          <button class="btn btn-primary" id="revRunBtn">✨ 拆解问答 & 生成提分复盘</button>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head"><h2>📝 复盘诊断 & 历史面经沉淀</h2><span class="tag" id="revCountTag">0 份</span></div>
+          <div id="revOutput" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="bc-item" style="color:var(--ink-3);">提交逐字稿或录音后，这里将拆解每道面试题的扣分点与商业化重构框架。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Digest & BOSS Sandbox -->
+    <section class="pane" id="pane-digest">
+      <div class="grid-2">
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>🌅 每日 08:30 精准校招晨报</h2>
+            <button class="btn btn-sm" id="digRefreshBtn">🔄 刷新预览</button>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>推送通道</label>
+              <select class="select" id="digChannel">
+                <option value="feishu">飞书群机器人 Webhook</option>
+                <option value="wecom">企业微信机器人 Webhook</option>
+                <option value="dingtalk">钉钉机器人 Webhook</option>
+                <option value="serverchan">微信 Server酱</option>
+              </select>
+            </div>
+            <div class="field"><label>每日推送数量</label><input class="input" id="digTopN" type="number" value="10" min="3" max="20" /></div>
+          </div>
+          <div class="field"><label>Webhook 地址（仅存本地 data/digest_config.json）</label><input class="input" id="digUrl" placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..." /></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn" id="digSaveBtn">💾 保存晨报配置</button>
+            <button class="btn btn-primary" id="digSendBtn">🚀 立即推送一条测试晨报</button>
+          </div>
+          <pre class="md-pre" id="digPreview">正在生成今日精准晨报…</pre>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head"><h2>🎯 BOSS 直聘排雷 & 开场白调试台</h2><small>与浏览器扩展共用同一后端</small></div>
+          <div class="grid-2">
+            <div class="field"><label>公司名称</label><input class="input" id="bsComp" value="小红书" /></div>
+            <div class="field"><label>岗位名称</label><input class="input" id="bsTitle" value="内容运营实习生" /></div>
+            <div class="field"><label>HR 活跃度</label>
+              <select class="select" id="bsActive">
+                <option value="刚刚活跃">🔥 刚刚活跃</option>
+                <option value="今日活跃">今日活跃</option>
+                <option value="本周活跃">本周活跃</option>
+                <option value="本月活跃">本月活跃（冷岗）</option>
+                <option value="半年前活跃">半年前活跃（僵尸岗）</option>
+              </select>
+            </div>
+            <div class="field"><label>HR 头衔</label><input class="input" id="bsHrTitle" value="内容运营经理" /></div>
+          </div>
+          <div class="field"><label>粘贴 BOSS / 猎聘 JD</label><textarea class="textarea" id="bsJd" rows="3">负责小红书社区热门垂类内容策划、达人建联与活动数据复盘，每周出勤4天以上。</textarea></div>
+          <button class="btn btn-primary" id="bsTestBtn">⚡ 测排雷分 + 生成 3 版去 AI 味开场白</button>
+          <div id="bsOut" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+          <div style="border-top:1px solid var(--border);padding-top:12px;">
+            <div class="panel-head" style="margin-bottom:8px;"><h2 style="font-size:14px;">📎 最近全网网页剪藏</h2><small id="clipCnt">0 条</small></div>
+            <div id="clipList" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script src="/assets/command_palette.js"></script>
+<script>
+const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function toast(msg) {
+  let t = document.getElementById("rcGlobalToast");
+  if (!t) { t = document.createElement("div"); t.id = "rcGlobalToast"; t.className = "rc-toast"; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t.__tm); t.__tm = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+// Tab routing
+function activateTab(tabName) {
+  document.querySelectorAll(".r-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === `pane-${tabName}`));
+}
+document.querySelectorAll(".r-tab").forEach(btn => {
+  btn.onclick = () => {
+    activateTab(btn.dataset.tab);
+    if (btn.dataset.tab === "calendar") loadCalendar();
+    if (btn.dataset.tab === "sankey") loadFunnel();
+    if (btn.dataset.tab === "review") loadReviews();
+    if (btn.dataset.tab === "digest") { loadDigest(); loadClips(); }
+  };
+});
+
+// ===== 1. Battlecard =====
+let selectedPulseTags = new Set();
+const PULSE_STAGES = ["已投递", "收到测评", "约一面", "约二面/终面", "已OC/Offer", "感谢信"];
+const PULSE_TAGS = ["回复快", "体验好", "流程慢", "已锁HC", "疑似KPI岗", "955不加班"];
+
+function renderPulseButtons(company) {
+  const sBox = document.getElementById("bcPulseStageBtns");
+  const tBox = document.getElementById("bcPulseTagBtns");
+  tBox.innerHTML = PULSE_TAGS.map(t => `<button type="button" class="chip-btn ${selectedPulseTags.has(t) ? "active" : ""}" data-ptag="${esc(t)}"># ${esc(t)}</button>`).join("");
+  tBox.querySelectorAll("[data-ptag]").forEach(b => {
+    b.onclick = () => {
+      const v = b.dataset.ptag;
+      if (selectedPulseTags.has(v)) selectedPulseTags.delete(v); else selectedPulseTags.add(v);
+      renderPulseButtons(company);
+    };
+  });
+  sBox.innerHTML = PULSE_STAGES.map(st => `<button type="button" class="btn btn-sm" data-pstage="${esc(st)}">${esc(st)}</button>`).join("");
+  sBox.querySelectorAll("[data-pstage]").forEach(b => {
+    b.onclick = async () => {
+      const r = await (await fetch("/api/pulse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ company, stage: b.dataset.pstage, tags: Array.from(selectedPulseTags) }),
+      })).json();
+      if (r.ok) { toast(`已匿名打卡「${company} · ${b.dataset.pstage}」`); loadBattlecard(); }
+    };
+  });
+}
+
+async function loadBattlecard() {
+  const comp = document.getElementById("bcCompany").value.trim() || "字节跳动";
+  const role = document.getElementById("bcRole").value.trim();
+  const variant = document.getElementById("bcVariant").value;
+  const r = await (await fetch(`/api/battlecard?company=${encodeURIComponent(comp)}&role=${encodeURIComponent(role)}&variant=${encodeURIComponent(variant)}`)).json();
+  if (!r.ok) { toast(r.error || "生成失败"); return; }
+
+  const snap = r.resumeSnapshot || {};
+  const av = snap.variant || {};
+  document.getElementById("bcVarBadge").textContent = av.name || "通用主档";
+  const expHtml = [...(snap.experiences || []), ...(snap.projects || [])].slice(0, 4).map(e => `
+    <div class="bc-item">
+      <strong>${esc(e.org)} · ${esc(e.role)}</strong>
+      <small style="color:var(--ink-3);">${esc(e.period)}</small>
+      <div style="font-size:12px;color:var(--ink-2);white-space:pre-line;">${esc((e.description || "").slice(0, 180))}…</div>
+    </div>
+  `).join("");
+  document.getElementById("bcResumeBox").innerHTML = `
+    <div class="bc-item" style="background:var(--accent-soft);border-color:var(--accent-border);">
+      <strong>📎 建议对应 PDF：${esc(av.recommendedPdfName || "简历.pdf")}</strong>
+      <div style="font-size:12px;color:var(--ink-2);">${esc(snap.selfIntro || "")}</div>
+    </div>
+    ${expHtml}
+  `;
+
+  const p = r.pulse || {};
+  document.getElementById("bcPulseBadge").textContent = p.total ? `${p.total} 条进度打卡` : "暂无打卡";
+  const jobsHtml = (r.companyJobs || []).map(j => `
+    <div class="bc-item">
+      <div style="display:flex;justify-content:space-between;gap:6px;">
+        <strong>${esc(j.companyDisplay || j.company)}</strong>
+        ${j.code ? `<span class="tag tag-ok">内推码 ${esc(j.code)}</span>` : ""}
+      </div>
+      <div style="font-size:12px;color:var(--ink-2);">${esc((j.rolesDisplay || j.roles || "").slice(0, 90))}</div>
+      <small style="color:var(--ink-3);">城市：${esc(j.cityDisplay || j.city || "全国")} · 截止：${esc(j.deadline || "招满即止")}</small>
+    </div>
+  `).join("") || `<div class="bc-item" style="color:var(--ink-3);">在 18k 岗位库中暂未命中该公司标准词条，可直接结合下方追问备战。</div>`;
+
+  const pulseSummaryHtml = p.total
+    ? `<div class="bc-item"><strong>🚦 实时进度分布：</strong><div class="chip-row">${Object.entries(p.stages || {}).map(([k, v]) => `<span class="tag tag-accent">${esc(k)} × ${v}</span>`).join("")}</div>${Object.keys(p.tags || {}).length ? `<div class="chip-row" style="margin-top:4px;">${Object.entries(p.tags).map(([k, v]) => `<span class="tag tag-warn">#${esc(k)} (${v})</span>`).join("")}</div>` : ""}</div>`
+    : "";
+
+  const wikiHtml = (r.wikiExperiences || []).map(w => `
+    <div class="bc-item"><strong>📚 历史面经 · ${esc(w.role || w.company)}</strong><div style="font-size:12px;color:var(--ink-2);">${esc((w.summary || "").slice(0, 140))}</div></div>
+  `).join("");
+  document.getElementById("bcIntelBox").innerHTML = pulseSummaryHtml + jobsHtml + wikiHtml;
+  renderPulseButtons(comp);
+
+  document.getElementById("bcGrillBox").innerHTML = (r.grillingQuestions || []).map((g, i) => `
+    <div class="bc-item">
+      <strong>Q${i + 1}. ${esc(g.q)}</strong>
+      <div class="bc-trap">⚠️ ${esc(g.trap)}</div>
+      <div class="bc-hint">💡 锚点：${esc(g.prepHint)}</div>
+    </div>
+  `).join("");
+}
+
+document.getElementById("bcLoadBtn").onclick = loadBattlecard;
+
+// Load applied queue chips for quick battlecard switch
+async function loadQuickBattleChips() {
+  const defaults = ["字节跳动", "美的", "腾讯", "小红书", "宝洁", "美团"];
+  try {
+    const q = await (await fetch("/api/apply/queue")).json();
+    const fromQ = (q.queue || []).map(x => x.company).filter(Boolean).slice(0, 6);
+    const merged = Array.from(new Set([...fromQ, ...defaults])).slice(0, 8);
+    document.getElementById("bcQuickChips").innerHTML = `<span style="font-size:12px;color:var(--ink-3);align-self:center;">快切公司：</span>` + merged.map(c =>
+      `<button type="button" class="chip-btn" data-qcomp="${esc(c)}">${esc(c)}</button>`
+    ).join("");
+    document.querySelectorAll("[data-qcomp]").forEach(b => {
+      b.onclick = () => { document.getElementById("bcCompany").value = b.dataset.qcomp; loadBattlecard(); };
+    });
+  } catch (_) {}
+}
+
+// ===== 2. Calendar & Conflict Detector =====
+async function loadCalendar() {
+  const r = await (await fetch("/api/calendar")).json();
+  const cTag = document.getElementById("calConflictTag");
+  if (r.conflictCount > 0) {
+    cTag.textContent = `⚠️ 发现 ${r.conflictCount} 处时间冲突`;
+    cTag.className = "tag tag-danger";
+  } else {
+    cTag.textContent = `✅ ${r.events.length} 场日程 · 无冲突`;
+    cTag.className = "tag tag-ok";
+  }
+  const box = document.getElementById("calList");
+  if (!r.events.length) {
+    box.innerHTML = `<div class="bc-item" style="color:var(--ink-3);">暂无笔面试日程。左侧手动添加，或点击「从邮箱扫日程」自动抓取面试邀请邮件并同步到 Apple/飞书日历。</div>`;
+    return;
+  }
+  box.innerHTML = r.events.map(ev => {
+    const hasC = ev.conflictsWith && ev.conflictsWith.length > 0;
+    return `
+      <div class="ev-row ${hasC ? "conflict" : ""}">
+        <div style="flex:1;min-width:200px;">
+          <div class="ev-time">${esc(ev.start_iso.replace("T", " "))} ~ ${esc(ev.end_iso.slice(11, 16))} <span class="tag tag-accent">${esc(ev.stage)}</span></div>
+          <div style="font-weight:700;margin-top:3px;">${esc(ev.title)}</div>
+          ${ev.location_or_url ? `<div style="font-size:12px;color:var(--accent);margin-top:2px;"><a href="${esc(ev.location_or_url)}" target="_blank">${esc(ev.location_or_url.slice(0, 60))} ↗</a></div>` : ""}
+          ${hasC ? `<div style="font-size:12px;color:var(--danger);font-weight:600;margin-top:4px;">🚨 冲突预警：与「${esc(ev.conflictsWith[0].title)}」${esc(ev.conflictsWith[0].kind)}</div>` : ""}
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm" onclick="jumpBattle('${esc(ev.company)}')">🛡️ 作战卡</button>
+          <button class="btn btn-sm btn-ghost" onclick="delEvent('${esc(ev.id)}')">删除</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+window.jumpBattle = (c) => { document.getElementById("bcCompany").value = c; activateTab("battlecard"); loadBattlecard(); };
+window.delEvent = async (id) => {
+  await fetch("/api/calendar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id }) });
+  toast("已删除日程"); loadCalendar();
+};
+document.getElementById("calAddBtn").onclick = async () => {
+  const company = document.getElementById("calComp").value.trim();
+  if (!company) { toast("请填写公司名称"); return; }
+  const stage = document.getElementById("calStage").value;
+  await fetch("/api/calendar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      company,
+      stage,
+      title: `${company} · ${stage}`,
+      startIso: document.getElementById("calStart").value,
+      endIso: document.getElementById("calEnd").value,
+      locationOrUrl: document.getElementById("calUrl").value.trim(),
+      notes: document.getElementById("calNotes").value.trim(),
+    }),
+  });
+  toast("日程已保存并完成冲突检测");
+  loadCalendar();
+};
+document.getElementById("calSyncMailBtn").onclick = async () => {
+  toast("正在只读扫描近 14 天招聘邮件…");
+  const r = await (await fetch("/api/otp/scan-progress", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ days: 14 }) })).json();
+  if (!r.ok) { toast(r.error || "请先在自动投递向导配置邮箱 IMAP"); return; }
+  toast(`扫描 ${r.scannedCount} 封邮件，新增同步 ${r.calendarSynced || 0} 条笔面试日程`);
+  loadCalendar();
+};
+
+// ===== 3. Sankey Funnel Chart (Pure Vector SVG + PNG Export) =====
+let funnelCache = null;
+async function loadFunnel() {
+  funnelCache = await (await fetch("/api/analytics/funnel")).json();
+  const toggle = document.getElementById("sankeyDemoToggle");
+  if (funnelCache.isDemoFallback && !toggle.dataset.touched) toggle.checked = true;
+  renderSankey();
+}
+document.getElementById("sankeyDemoToggle").onchange = (e) => { e.target.dataset.touched = "1"; renderSankey(); };
+document.getElementById("sankeyTitleInp").oninput = renderSankey;
+
+function renderSankey() {
+  if (!funnelCache) return;
+  const useDemo = document.getElementById("sankeyDemoToggle").checked;
+  const d = useDemo ? funnelCache.demoPreset : funnelCache;
+  const total = Math.max(1, d.totalApplied || 1);
+  const chs = Object.entries(d.channels || {}).filter(([, v]) => v > 0);
+  const sts = Object.entries(d.stages || {}).filter(([, v]) => v > 0);
+  const interviews = (d.stages["一面"] || 0) + (d.stages["二面/终面"] || 0) + (d.stages["Offer"] || 0);
+  const offers = d.stages["Offer"] || 0;
+
+  document.getElementById("sankeyKpis").innerHTML = [
+    ["总投递", total],
+    ["测评/笔试", d.stages["测评/笔试"] || 0],
+    ["进入面试", interviews],
+    ["面试转化率", `${Math.round((interviews / total) * 100)}%`],
+    ["斩获 Offer", offers],
+  ].map(([k, v]) => `<div class="kpi"><div class="kpi-v num">${v}</div><div class="kpi-k">${k}</div></div>`).join("");
+
+  const svg = document.getElementById("sankeySvg");
+  const title = document.getElementById("sankeyTitleInp").value.trim() || "2027 校招投递复盘";
+  const W = 960, H = 440, topPad = 68, botPad = 42, usableH = H - topPad - botPad;
+  const colColors = {
+    "官网直投": "#2563eb", "BOSS直聘": "#0ea5e9", "内推通道": "#10b981", "其他渠道": "#64748b",
+    "待反馈/筛选中": "#94a3b8", "测评/笔试": "#6366f1", "一面": "#3b82f6", "二面/终面": "#8b5cf6", "Offer": "#10b981", "感谢信": "#f43f5e",
+  };
+
+  function layoutColumn(entries, x) {
+    const sum = entries.reduce((a, [, v]) => a + v, 0) || 1;
+    const gap = 14;
+    const avail = Math.max(120, usableH - gap * Math.max(0, entries.length - 1));
+    let y = topPad;
+    return entries.map(([name, val]) => {
+      const h = Math.max(18, (val / sum) * avail);
+      const node = { name, val, x, y, h, color: colColors[name] || "#334155" };
+      y += h + gap;
+      return node;
+    });
+  }
+
+  const leftNodes = layoutColumn(chs.length ? chs : [["官网直投", total]], 44);
+  const midNode = { name: "总投递池", val: total, x: 420, y: topPad + 16, h: usableH - 32, color: "#0f172a" };
+  const rightNodes = layoutColumn(sts.length ? sts : [["待反馈/筛选中", total]], 760);
+
+  const linkPath = (x0, y0a, y0b, x1, y1a, y1b) => {
+    const mx = (x0 + x1) / 2;
+    return `M${x0},${y0a} C${mx},${y0a} ${mx},${y1a} ${x1},${y1a} L${x1},${y1b} C${mx},${y1b} ${mx},${y0b} ${x0},${y0b} Z`;
+  };
+
+  let paths = "";
+  let midCurL = midNode.y;
+  const lSum = leftNodes.reduce((a, n) => a + n.val, 0) || 1;
+  leftNodes.forEach(n => {
+    const sliceH = (n.val / lSum) * midNode.h;
+    paths += `<path d="${linkPath(n.x + 18, n.y, n.y + n.h, midNode.x, midCurL, midCurL + sliceH)}" fill="${n.color}" fill-opacity="0.22" />`;
+    midCurL += sliceH;
+  });
+
+  let midCurR = midNode.y;
+  const rSum = rightNodes.reduce((a, n) => a + n.val, 0) || 1;
+  rightNodes.forEach(n => {
+    const sliceH = (n.val / rSum) * midNode.h;
+    paths += `<path d="${linkPath(midNode.x + 22, midCurR, midCurR + sliceH, n.x, n.y, n.y + n.h)}" fill="${n.color}" fill-opacity="0.25" />`;
+    midCurR += sliceH;
+  });
+
+  const drawNode = (n, w, align) => {
+    const tx = align === "right" ? n.x + w + 10 : align === "center" ? n.x + w / 2 : n.x + w + 10;
+    const anchor = align === "center" ? "middle" : "start";
+    const ty = align === "center" ? n.y - 10 : n.y + n.h / 2 + 4;
+    return `
+      <rect x="${n.x}" y="${n.y}" width="${w}" height="${n.h}" rx="5" fill="${n.color}" />
+      <text x="${tx}" y="${ty}" text-anchor="${anchor}" fill="#0f172a" font-size="13" font-weight="700">${esc(n.name)} · ${n.val}</text>
+    `;
+  };
+
+  svg.innerHTML = `
+    <rect width="${W}" height="${H}" rx="14" fill="#ffffff" />
+    <text x="44" y="34" fill="#0f172a" font-size="18" font-weight="800">${esc(title)}</text>
+    <text x="${W - 44}" y="34" text-anchor="end" fill="#64748b" font-size="12">Resume-Craft · ${useDemo ? "示例预览" : "实时投递数据"}</text>
+    ${paths}
+    ${leftNodes.map(n => drawNode(n, 18, "left")).join("")}
+    ${drawNode(midNode, 22, "center")}
+    ${rightNodes.map(n => drawNode(n, 18, "right")).join("")}
+    <text x="${W - 44}" y="${H - 14}" text-anchor="end" fill="#94a3b8" font-size="11">Generated by Resume-Craft 实战指挥舱（已自动隐私脱敏）</text>
+  `;
+}
+
+document.getElementById("sankeyExportBtn").onclick = () => {
+  const svg = document.getElementById("sankeySvg");
+  const xml = new XMLSerializer().serializeToString(svg);
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1920; canvas.height = 880;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const a = document.createElement("a");
+    a.download = "resume-craft-sankey-report.png";
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+    toast("📸 高清 Sankey 战报图已导出！");
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+};
+
+// ===== 4. Interview Review =====
+async function loadReviews() {
+  const r = await (await fetch("/api/interview/reviews")).json();
+  const list = r.reviews || [];
+  document.getElementById("revCountTag").textContent = `${list.length} 份`;
+  if (!list.length) return;
+  document.getElementById("revOutput").innerHTML = list.map(rv => `
+    <div class="bc-item">
+      <div style="display:flex;justify-content:space-between;gap:8px;">
+        <strong>${esc(rv.company)} · ${esc(rv.role || rv.round_name)}</strong>
+        <small style="color:var(--ink-3);">${esc(rv.created_at)}</small>
+      </div>
+      <div style="font-size:12.5px;color:var(--ink-2);">${esc(rv.summary)}</div>
+      <div class="bc-trap">薄弱点：${esc((rv.weaknesses || []).join("；"))}</div>
+      <div class="bc-hint">提分重构：${esc((rv.improvements || []).join("；"))}</div>
+    </div>
+  `).join("");
+}
+
+document.getElementById("revRunBtn").onclick = async () => {
+  const fileEl = document.getElementById("revAudio");
+  let audioBase64 = "", audioExt = ".m4a";
+  if (fileEl.files && fileEl.files[0]) {
+    const f = fileEl.files[0];
+    audioExt = f.name.includes(".") ? "." + f.name.split(".").pop() : ".m4a";
+    audioBase64 = await new Promise((res) => { const rd = new FileReader(); rd.onload = () => res(rd.result); rd.readAsDataURL(f); });
+  }
+  const r = await (await fetch("/api/interview/review", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      company: document.getElementById("revComp").value.trim() || "面试复盘",
+      role: document.getElementById("revRole").value.trim(),
+      round: "一面",
+      transcript: document.getElementById("revText").value,
+      audioBase64,
+      audioExt,
+      saveToWiki: document.getElementById("revSaveWiki").checked,
+    }),
+  })).json();
+  if (!r.ok) { toast(r.error || "复盘失败"); return; }
+  toast(r.savedToWiki ? "✅ 复盘完成并已同步写入校招资料库！" : "✅ 复盘完成！");
+  loadReviews();
+};
+
+// ===== 5. Digest & BOSS Sandbox =====
+async function loadDigest() {
+  const cfgR = await (await fetch("/api/digest/config")).json();
+  if (cfgR.ok && cfgR.config) {
+    document.getElementById("digChannel").value = cfgR.config.channel || "feishu";
+    document.getElementById("digTopN").value = cfgR.config.topN || 10;
+    document.getElementById("digUrl").value = cfgR.config.webhookUrl || "";
+  }
+  const prev = await (await fetch("/api/digest/preview")).json();
+  document.getElementById("digPreview").textContent = prev.markdown || "暂无预览";
+}
+document.getElementById("digRefreshBtn").onclick = loadDigest;
+document.getElementById("digSaveBtn").onclick = async () => {
+  await fetch("/api/digest/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      channel: document.getElementById("digChannel").value,
+      topN: Number(document.getElementById("digTopN").value || 10),
+      webhookUrl: document.getElementById("digUrl").value.trim(),
+    }),
+  });
+  toast("晨报配置已保存到本机");
+};
+document.getElementById("digSendBtn").onclick = async () => {
+  const r = await (await fetch("/api/digest/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      channel: document.getElementById("digChannel").value,
+      topN: Number(document.getElementById("digTopN").value || 10),
+      webhookUrl: document.getElementById("digUrl").value.trim(),
+    }),
+  })).json();
+  toast(r.ok ? `🚀 晨报已推送（${r.sentAt}）` : (r.error || "推送失败"));
+};
+
+document.getElementById("bsTestBtn").onclick = async () => {
+  const payload = {
+    company: document.getElementById("bsComp").value.trim(),
+    title: document.getElementById("bsTitle").value.trim(),
+    activeStatus: document.getElementById("bsActive").value,
+    hrTitle: document.getElementById("bsHrTitle").value.trim(),
+    jd: document.getElementById("bsJd").value.trim(),
+    city: "上海",
+  };
+  const [sc, gr] = await Promise.all([
+    fetch("/api/boss/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }).then(r => r.json()),
+    fetch("/api/boss/greeting", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job: payload }) }).then(r => r.json()),
+  ]);
+  const cls = sc.score >= 75 ? "tag-ok" : sc.score >= 55 ? "tag-warn" : "tag-danger";
+  document.getElementById("bsOut").innerHTML = `
+    <div class="bc-item">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>排雷总分：${sc.score} 分 · ${esc(sc.verdict)}</strong>
+        <span class="tag ${cls}">${esc((sc.recommendedVariant || {}).name || "通用")}</span>
+      </div>
+      <div class="chip-row">${(sc.flags || []).map(f => `<span class="tag ${f.type === "danger" ? "tag-danger" : f.type === "good" ? "tag-ok" : "tag-warn"}">${esc(f.text)}</span>`).join("")}</div>
+    </div>
+    ${(gr.candidates || []).map(c => `
+      <div class="bc-item">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>${esc(c.label)}</strong>
+          <button class="btn btn-sm" onclick="navigator.clipboard.writeText(${JSON.stringify(c.text)});toast('已复制开场白')">复制</button>
+        </div>
+        <div style="font-size:12.5px;color:var(--ink-2);line-height:1.6;">${esc(c.text)}</div>
+      </div>
+    `).join("")}
+  `;
+};
+
+async function loadClips() {
+  const r = await (await fetch("/api/clips")).json();
+  const list = r.clips || [];
+  document.getElementById("clipCnt").textContent = `${list.length} 条`;
+  document.getElementById("clipList").innerHTML = list.length
+    ? list.slice(0, 6).map(c => `<div class="bc-item"><strong>${esc(c.company)} · ${esc(c.title.slice(0, 36))}</strong><small style="color:var(--ink-3);">${esc(c.routed_target)} · ${esc(c.created_at)}</small></div>`).join("")
+    : `<div class="bc-item" style="color:var(--ink-3);">在任意网页右键「📎 剪藏到 Resume-Craft」即可自动分流至此。</div>`;
+}
+
+// Init
+(function init() {
+  const params = new URLSearchParams(location.search);
+  const bc = params.get("battlecard");
+  if (bc) document.getElementById("bcCompany").value = bc;
+  const tab = params.get("tab");
+  if (tab) activateTab(tab);
+  const d = new Date(Date.now() + 86400000);
+  d.setHours(15, 0, 0, 0);
+  const pad = (n) => String(n).padStart(2, "0");
+  const iso = (dt) => `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+  document.getElementById("calStart").value = iso(d);
+  document.getElementById("calEnd").value = iso(new Date(d.getTime() + 3600000));
+  loadQuickBattleChips();
+  loadBattlecard();
+})();
+</script>
+</body>
+</html>
