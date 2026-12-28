@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>Resume-Craft 投递助手 v2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 348px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f8fafc;
+    color: #0f172a;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+  .logo {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: linear-gradient(135deg, #0f172a, #2563eb);
+    color: #fff; font-size: 11px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .pill { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 99px; background: #e2e8f0; color: #475569; }
+  .pill.ok { background: #ecfdf5; color: #047857; }
+  .pill.err { background: #fff1f2; color: #be123c; }
+  .card {
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 11px;
+    padding: 11px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .btn {
+    width: 100%; height: 33px; border-radius: 8px; border: 1px solid #e2e8f0;
+    background: #fff; color: #0f172a; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn:hover { background: #f1f5f9; }
+  .btn-primary { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .btn-primary:hover { background: #1e293b; }
+  .btn-blue { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+  .btn-green { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .lbl { font-size: 11.5px; font-weight: 600; color: #475569; }
+  .inp, .sel {
+    width: 100%; height: 30px; padding: 0 9px; border-radius: 7px;
+    border: 1px solid #cbd5e1; font-size: 12px; outline: none; background: #fff;
+  }
+  .msg {
+    font-size: 11.5px; line-height: 1.5; color: #334155;
+    background: #f1f5f9; padding: 8px 10px; border-radius: 8px;
+  }
+  .foot { font-size: 11px; color: #64748b; display: flex; justify-content: space-between; padding: 0 2px; }
+  .foot a { color: #2563eb; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand"><span class="logo">RC</span><span>Resume-Craft v2.0</span></div>
+    <span class="pill" id="connPill">检测中…</span>
+  </div>
+
+  <div class="card">
+    <div class="lbl">投递简历赛道版本（自动匹配或手动切）</div>
+    <select class="sel" id="variantSel">
+      <option value="auto">✨ 自动按当前页面匹配赛道</option>
+      <option value="master">通用全量主档</option>
+      <option value="ops_content">运营 / 内容增长版</option>
+      <option value="sales_bd">销售 / BD 商业化版</option>
+      <option value="marketing">市场 / 品牌营销版</option>
+      <option value="mt_hr">管培生 / HR 职能版</option>
+    </select>
+    <button class="btn btn-primary" id="btnFill">✨ 一键智能填表（含多段/下拉增强）</button>
+    <div class="row">
+      <button class="btn btn-blue" id="btnOtpSms">📱 填入短信码</button>
+      <button class="btn btn-blue" id="btnOtpMail">📧 填入邮箱码</button>
+    </div>
+    <div class="row">
+      <button class="btn btn-green" id="btnBossPanel">🎯 呼出 BOSS 副驾驶</button>
+      <button class="btn" id="btnClipPage">📎 剪藏当前网页</button>
+    </div>
+    <div class="msg" id="outMsg">支持北森/Moka/国聘/大易增强填表 + BOSS/猎聘排雷与定制开场白。永不自动点提交。</div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">本地工作台地址</div>
+    <div style="display:flex;gap:6px;">
+      <input class="inp" id="serverUrl" value="http://127.0.0.1:8765" />
+      <button class="btn" id="btnSaveUrl" style="width:68px;height:30px;">保存</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="btnSyncProf">🔄 同步档案</button>
+      <label class="btn" style="cursor:pointer;">
+        📂 离线导入 JSON
+        <input type="file" id="jsonFile" accept=".json" style="display:none;" />
+      </label>
+    </div>
+  </div>
+
+  <div class="foot">
+    <a href="#" id="openRadar">实战指挥舱 ↗</a>
+    <a href="#" id="openRoast">毒舌照妖镜 ↗</a>
+    <a href="#" id="openWizard">自动投递向导 ↗</a>
+  </div>
+
+<script src="popup.js"></script>
+</body>
+</html>

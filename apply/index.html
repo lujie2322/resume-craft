@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>自动投递 & 验证码手把手向导 · Resume-Craft</title>
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="stylesheet" href="/assets/theme.css" />
+<style>
+  .apply-page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 32px 24px 88px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* Hero Header */
+  .hero-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 26px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .hero-box h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .hero-box p { font-size: 13.5px; color: var(--ink-2); margin-top: 6px; max-width: 720px; line-height: 1.65; }
+  .trust-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid #f1f3f5;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .trust-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    border: 1px solid #eef0f3;
+    border-radius: 99px;
+    padding: 5px 11px;
+    font-weight: 500;
+  }
+
+  /* 4-Step Interactive Stepper */
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .step-tab {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .step-tab:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  .step-tab.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+  }
+  .st-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .st-num {
+    width: 24px; height: 24px; border-radius: 99px;
+    background: var(--surface-subtle); color: var(--ink-2);
+    font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .step-tab.active .st-num { background: var(--accent); color: #fff; }
+  .step-tab.done .st-num { background: #10b981; color: #fff; }
+  .st-title { font-size: 14px; font-weight: 700; color: var(--ink-1); }
+  .st-sub { font-size: 12px; color: var(--ink-3); }
+
+  /* Step Panel Container */
+  .step-panel { display: none; flex-direction: column; gap: 20px; }
+  .step-panel.active { display: flex; }
+
+  .s-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .s-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .s-card-head h2 { font-size: 17px; font-weight: 700; color: var(--ink-1); }
+  .s-card-head p { font-size: 13px; color: var(--ink-2); margin-top: 4px; line-height: 1.6; }
+
+  /* Segmented Selector Pills */
+  .mode-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .mode-pill {
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.14s;
+  }
+  .mode-pill:hover { border-color: var(--border-strong); color: var(--ink-1); }
+  .mode-pill.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Numbered Walkthrough Steps */
+  .guide-steps { display: flex; flex-direction: column; gap: 12px; }
+  .g-step {
+    display: flex;
+    gap: 14px;
+    padding: 15px 16px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid #eef0f3;
+    align-items: flex-start;
+  }
+  .g-badge {
+    width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+    background: var(--ink-1); color: #fff;
+    font-size: 12.5px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-top: 1px;
+  }
+  .g-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .g-title { font-size: 14px; font-weight: 700; color: var(--ink-1); }
+  .g-desc { font-size: 13px; color: var(--ink-2); line-height: 1.65; }
+  .g-desc code, .callout code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: #e2e8f0;
+    color: #0f172a;
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+
+  /* Copyable Command / Config Block */
+  .cmd-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 9px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    overflow-x: auto;
+  }
+  .cmd-bar code { background: transparent; color: #e2e8f0; padding: 0; white-space: pre; }
+  .code-block {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.65;
+    overflow-x: auto;
+    white-space: pre;
+    max-height: 300px;
+  }
+
+  /* Form Grid */
+  .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.span-2 { grid-column: span 2; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .field small { font-size: 11.5px; color: var(--ink-3); }
+
+  .callout {
+    padding: 13px 15px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid #eef0f3;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    line-height: 1.65;
+  }
+  .callout.ok { background: var(--ok-soft); border-color: var(--ok-border); color: #065f46; }
+  .callout.warn { background: var(--warn-soft); border-color: var(--warn-border); color: #92400e; }
+  .callout.err { background: var(--danger-soft); border-color: var(--danger-border); color: #9f1239; }
+  .callout.info { background: var(--accent-soft); border-color: var(--accent-border); color: #1e40af; }
+
+  /* Q&A Bank Rows */
+  .qa-list { display: flex; flex-direction: column; gap: 10px; }
+  .qa-row {
+    display: grid;
+    grid-template-columns: 220px 1fr auto;
+    gap: 10px;
+    align-items: start;
+  }
+
+  /* Email Provider Grid */
+  .prov-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  .prov-card {
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    text-align: center;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+    transition: all 0.14s;
+  }
+  .prov-card:hover { border-color: var(--border-strong); color: var(--ink-1); }
+  .prov-card.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  /* Live OTP + Sandbox 2-Column Playground */
+  .playground {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 18px;
+  }
+  .otp-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #fff;
+  }
+  .otp-digits {
+    font-family: var(--mono);
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    color: #38bdf8;
+  }
+  .otp-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
+  .otp-item {
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .otp-item-code {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 3px 9px;
+    border-radius: 7px;
+  }
+
+  /* Apply Queue */
+  .q-list { display: flex; flex-direction: column; gap: 8px; }
+  .q-item {
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  /* Step Footer Navigation */
+  .step-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 6px;
+  }
+
+  /* Progress Email Event List */
+  .ev-list { display: flex; flex-direction: column; gap: 8px; }
+  .ev-row {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  details.adv-box {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: var(--bg);
+  }
+  details.adv-box summary {
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink-1);
+    user-select: none;
+  }
+
+  @media (max-width: 860px) {
+    .stepper { grid-template-columns: repeat(2, 1fr); }
+    .form-grid { grid-template-columns: 1fr 1fr; }
+    .prov-grid { grid-template-columns: repeat(3, 1fr); }
+    .playground { grid-template-columns: 1fr; }
+    .qa-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .form-grid, .form-grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <nav class="rc-nav">
+    <div class="rc-nav-inner">
+      <a class="rc-brand" href="/">
+        <span class="rc-logo">RC</span>
+        <span>Resume-Craft</span>
+      </a>
+      <div class="rc-nav-links">
+        <a class="rc-nav-link" href="/">首页</a>
+        <a class="rc-nav-link" href="/jobs/index.html">投递大厅</a>
+        <a class="rc-nav-link" href="/radar/index.html">实战指挥舱</a>
+        <a class="rc-nav-link" href="/roast/index.html">简历照妖镜</a>
+        <a class="rc-nav-link" href="/wiki/index.html">校招资料库</a>
+        <a class="rc-nav-link" href="/editor/index.html">简历画布</a>
+        <a class="rc-nav-link active" href="/apply/index.html">自动投递</a>
+        <a class="rc-nav-link" href="/sync/index.html">同步与记忆</a>
+      </div>
+      <div class="rc-nav-right">
+        <a class="btn btn-accent btn-sm" href="/api/extension/download">⬇️ 下载填表插件</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="apply-page">
+    <!-- Hero -->
+    <section class="hero-box">
+      <div class="hero-top">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <span class="tag tag-accent">零基础 4 步配通</span>
+            <span class="tag tag-ok" id="envOsBadge">正在识别当前设备…</span>
+          </div>
+          <h1>自动投递简历 × 手机短信 & 邮箱验证码手把手向导</h1>
+          <p>
+            按下面 4 步从左到右跟着操作，3 分钟打通「一键自动填满北森/Moka/国聘/大易等网申表 + 一键自动填入刚收到的 iPhone 短信和邮箱验证码」。每一步都自带实时检测按钮，配通即亮绿灯。
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnRefreshEnv">🔄 重新自检环境</button>
+          <a class="btn btn-primary btn-sm" href="#sandboxCard">🧪 直接去演练沙盒</a>
+        </div>
+      </div>
+
+      <div class="trust-strip">
+        <span class="trust-item">🔒 100% 运行在你自己电脑上，绝不上传手机号/授权码/简历</span>
+        <span class="trust-item">👀 邮箱严格使用 BODY.PEEK 只读，绝不标已读</span>
+        <span class="trust-item">🛡️ 只自动填表与取码，绝不替你点提交、绝不绕过滑块</span>
+      </div>
+    </section>
+
+    <!-- 4-Step Progress Bar -->
+    <section class="stepper" id="stepper">
+      <button class="step-tab active" data-step="1">
+        <div class="st-top">
+          <span class="st-num" id="stNum1">1</span>
+          <span class="tag" id="stTag1">待完善</span>
+        </div>
+        <div class="st-title">完善网申档案与问答库</div>
+        <div class="st-sub">一次填好，全网网申自动复用</div>
+      </button>
+
+      <button class="step-tab" data-step="2">
+        <div class="st-top">
+          <span class="st-num" id="stNum2">2</span>
+          <span class="tag" id="stTag2">待配置</span>
+        </div>
+        <div class="st-title">连接手机短信验证码</div>
+        <div class="st-sub">支持 Mac+iPhone / Win / 安卓</div>
+      </button>
+
+      <button class="step-tab" data-step="3">
+        <div class="st-top">
+          <span class="st-num" id="stNum3">3</span>
+          <span class="tag" id="stTag3">待配置</span>
+        </div>
+        <div class="st-title">连接邮箱码 & 进度雷达</div>
+        <div class="st-sub">QQ / 163 / Gmail 一键配通</div>
+      </button>
+
+      <button class="step-tab" data-step="4">
+        <div class="st-top">
+          <span class="st-num" id="stNum4">4</span>
+          <span class="tag" id="stTag4">就绪</span>
+        </div>
+        <div class="st-title">装插件 & 实战演练</div>
+        <div class="st-sub">10 秒装好扩展，立即试跑填表</div>
+      </button>
+    </section>
+
+    <!-- ==================== STEP 1: AUTOFILL PROFILE ==================== -->
+    <section class="step-panel active" id="panel-1">
+      <div class="s-card">
+        <div class="s-card-head">
+          <div>
+            <h2>第 1 步：核对你的「网申标准档案」</h2>
+            <p>已自动从你的画布简历抽取基本信息。网申表常问但简历里不写的内容（如意向城市、期望薪资、可到岗时间）在这里补一次，以后投 100 家公司都不用重复手打。</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btnResetFromResume">🔄 从简历画布重新同步</button>
+            <button class="btn btn-sm" id="btnExportProfileJson">💾 导出离线 JSON</button>
+            <button class="btn btn-primary btn-sm" id="btnSaveProfile">保存档案</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field"><label>姓名 *</label><input class="input" id="pName" placeholder="你的真实姓名" /></div>
+          <div class="field">
+            <label>性别</label>
+            <select class="select" id="pGender">
+              <option value="">不自动填</option>
+              <option value="男">男</option>
+              <option value="女">女</option>
+            </select>
+          </div>
+          <div class="field"><label>手机号 *</label><input class="input" id="pPhone" placeholder="13800000000" /></div>
+          <div class="field"><label>常用求职邮箱 *</label><input class="input" id="pEmail" placeholder="name@qq.com / 163.com" /></div>
+          <div class="field"><label>政治面貌</label><input class="input" id="pPolitical" placeholder="中共党员 / 共青团员 / 群众" /></div>
+          <div class="field"><label>出生日期</label><input class="input" id="pBirth" placeholder="例如 2005-05-01" /></div>
+          <div class="field"><label>当前所在城市</label><input class="input" id="pCurCity" placeholder="例如 北京" /></div>
+          <div class="field"><label>意向工作城市</label><input class="input" id="pExpCities" placeholder="北京、上海、杭州、深圳" /></div>
+          <div class="field"><label>期望薪资</label><input class="input" id="pSalary" placeholder="面议 / 15k-20k" /></div>
+          <div class="field"><label>可到岗 / 毕业时间</label><input class="input" id="pAvail" placeholder="随时可到岗 / 2027-06" /></div>
+          <div class="field"><label>微信号（选填）</label><input class="input" id="pWechat" placeholder="部分企业表单会问微信号" /></div>
+          <div class="field">
+            <label>身份证号（选填 · 仅存本机）</label>
+            <input class="input" id="pIdCard" type="password" placeholder="央国企网申常问，不想填可留空" />
+          </div>
+        </div>
+
+        <div style="border-top:1px solid #f1f3f5;padding-top:16px;">
+          <div style="font-size:13.5px;font-weight:700;margin-bottom:12px;">教育背景与技能</div>
+          <div class="form-grid">
+            <div class="field"><label>毕业院校</label><input class="input" id="eSchool" placeholder="例如 吉林大学" /></div>
+            <div class="field"><label>学院 / 院系</label><input class="input" id="eCollege" placeholder="例如 商学与管理学院" /></div>
+            <div class="field"><label>专业名称</label><input class="input" id="eMajor" placeholder="例如 工商管理" /></div>
+            <div class="field"><label>学历</label><input class="input" id="eDegree" placeholder="本科 / 硕士 / 博士" /></div>
+            <div class="field"><label>入学时间</label><input class="input" id="eStart" placeholder="2023-09" /></div>
+            <div class="field"><label>毕业时间</label><input class="input" id="eEnd" placeholder="2027-06" /></div>
+            <div class="field"><label>GPA / 绩点</label><input class="input" id="eGpa" placeholder="3.65/4.0" /></div>
+            <div class="field"><label>专业排名</label><input class="input" id="eRank" placeholder="前 5% / 1/30" /></div>
+            <div class="field"><label>作品集 / GitHub（选填）</label><input class="input" id="pPortfolio" placeholder="https://..." /></div>
+            <div class="field full"><label>核心荣誉 / 奖学金</label><input class="input" id="eHonors" placeholder="国家奖学金、全国商业模拟大赛一等奖等" /></div>
+            <div class="field full"><label>专业技能</label><input class="input" id="pSkills" placeholder="Python、SQL、Office、英文雅思等" /></div>
+            <div class="field full"><label>自我评价（网申最常问的大段文本）</label><textarea class="textarea" id="pSelfIntro" rows="2"></textarea></div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid #f1f3f5;padding-top:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div>
+              <div style="font-size:13.5px;font-weight:700;">常见网申附加题标准答案库</div>
+              <div style="font-size:12px;color:var(--ink-3);">遇到「是否接受调剂」「到岗时间」「招聘渠道」等高频问题自动秒填</div>
+            </div>
+            <button class="btn btn-sm" id="btnAddQa">+ 新增问答</button>
+          </div>
+          <div class="qa-list" id="qaList"></div>
+        </div>
+
+        <div style="border-top:1px solid #f1f3f5;padding-top:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:13.5px;font-weight:700;">🧬 多赛道简历矩阵（扩展 v2.0 自动按岗位切换 + BOSS 副驾驶复用）</div>
+              <div style="font-size:12px;color:var(--ink-3);">投运营/销售BD/市场/管培时自动重排最相关经历、切换自我评价并提示标准 PDF 命名</div>
+            </div>
+            <a class="btn btn-sm btn-accent-soft" href="/radar/index.html?tab=digest">🎯 去调试 BOSS 排雷与开场白 →</a>
+          </div>
+          <div id="variantMatrixGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;"></div>
+        </div>
+
+        <div class="step-nav">
+          <span style="font-size:12px;color:var(--ink-3);">数据仅写入本机 <code>data/autofill_profile.json</code>（已加入 .gitignore）</span>
+          <button class="btn btn-primary" id="btnSaveAndNext1">保存并进入第 2 步：连接短信 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: SMS OTP SETUP ==================== -->
+    <section class="step-panel" id="panel-2">
+      <div class="s-card">
+        <div class="s-card-head">
+          <div>
+            <h2>第 2 步：连接手机短信验证码（选你的设备组合）</h2>
+            <p>不同电脑和手机对应不同最简方案。点选你正在用的设备组合，跟着下面编号 1 → 2 → 3 操作即可。</p>
+          </div>
+          <button class="btn btn-accent-soft btn-sm" id="btnSimSms">🧪 发送模拟短信测试闭环</button>
+        </div>
+
+        <div class="mode-pills" id="smsModePills">
+          <button class="mode-pill active" data-mode="mac_chatdb">🍎 Mac + iPhone（最推荐 · 零快捷指令）</button>
+          <button class="mode-pill" data-mode="ios_shortcut">📱 Windows / 任意电脑 + iPhone（快捷指令）</button>
+          <button class="mode-pill" data-mode="android_sf">🤖 安卓手机（开源 SmsForwarder）</button>
+        </div>
+
+        <!-- Mode A: Mac + iPhone chat.db -->
+        <div id="smsGuide-mac_chatdb" class="guide-steps">
+          <div class="callout info">
+            <strong>为什么推荐这套？</strong> 只要你的 iPhone 和这台 Mac 登录了同一个 Apple ID，开启系统自带「短信转发」后，手机收到任何验证码都会在 1~3 秒内同步到 Mac 的本地数据库 <code>~/Library/Messages/chat.db</code>。本工具直接以<strong>只读模式</strong>解码读取（完整支持中文与最新 macOS <code>attributedBody</code> 格式），不掉后台、不弹确认框。
+          </div>
+
+          <div class="g-step">
+            <span class="g-badge">1</span>
+            <div class="g-body">
+              <div class="g-title">在 iPhone 上开启「短信转发」到这台 Mac</div>
+              <div class="g-desc">
+                打开 iPhone <strong>设置 → App → 信息 → 短信转发</strong>（老版本 iOS 在 <code>设置 → 信息 → 短信转发</code>），找到你的 Mac 电脑名称并把开关拨成 <strong>绿色开启</strong>。
+                <br />同时确认 Mac 上已打开一次「信息（Messages）」App 并登录了相同的 Apple ID。
+              </div>
+            </div>
+          </div>
+
+          <div class="g-step">
+            <span class="g-badge">2</span>
+            <div class="g-body">
+              <div class="g-title">在 Mac 上授予「完全磁盘访问权限」（macOS 隐私保护要求）</div>
+              <div class="g-desc">
+                打开 Mac <strong>系统设置 → 隐私与安全性 → 完全磁盘访问权限</strong> → 点击左下角 <code>+</code> 号或直接勾选你启动本网站的终端软件（例如 <code>终端 (Terminal)</code>、<code>iTerm</code>、<code>VS Code</code> 或 <code>Cursor</code>）→ 授权后<strong>重新启动该终端</strong>再运行 <code>serve_editor.py</code>。
+              </div>
+            </div>
+          </div>
+
+          <div class="g-step">
+            <span class="g-badge">3</span>
+            <div class="g-body">
+              <div class="g-title">一键检测连通性并试读最近短信</div>
+              <div class="g-desc">点击下方按钮，工具会以严格只读方式测试 <code>chat.db</code> 并展示最近收到的短信是否能正常解码：</div>
+              <div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="btnTestMacSms">🔍 立即检测 Mac 短信权限并试读</button>
+                <span style="font-size:12px;color:var(--ink-3);" id="macCheckHint">点击按钮立即验证</span>
+              </div>
+              <div id="macCheckResult" style="margin-top:8px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode B: Windows / Any OS + iPhone Shortcuts -->
+        <div id="smsGuide-ios_shortcut" class="guide-steps" style="display:none;">
+          <div class="callout info">
+            <strong>适用人群：</strong> Windows 电脑 + iPhone、或者电脑与手机未登同一 Apple ID、或部署在云端服务器的用户。利用苹果系统自带「快捷指令自动化」，零额外 App，收到短信自动 POST 到本机接口。
+          </div>
+
+          <div class="g-step">
+            <span class="g-badge">1</span>
+            <div class="g-body">
+              <div class="g-title">让电脑监听局域网（确保 iPhone 与电脑连着同一个 Wi-Fi）</div>
+              <div class="g-desc">启动本工作台时加上 <code>--host 0.0.0.0</code> 参数，允许同一 Wi-Fi 下的 iPhone 把验证码推过来（已内置高强度 Token 校验，局域网其他人无法伪造）：</div>
+              <div class="cmd-bar">
+                <code id="lanStartCmd">python3 scripts/serve_editor.py --data schema/sample_resume.json --serve --host 0.0.0.0 --port 8765</code>
+                <button class="btn btn-sm" data-copy-target="lanStartCmd">复制命令</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="g-step">
+            <span class="g-badge">2</span>
+            <div class="g-body">
+              <div class="g-title">复制你的专属 Webhook 接收地址与安全 Token</div>
+              <div class="g-desc">下面已为你自动侦测本机局域网 IP 并生成随机安全 Token（如已部署公网域名，请把域名替换到前面即可）：</div>
+              <div class="cmd-bar">
+                <code id="iosWebhookUrl">http://127.0.0.1:8765/api/otp/webhook</code>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn btn-sm" data-copy-target="iosWebhookUrl">复制地址</button>
+                  <button class="btn btn-sm" id="btnRegenToken">重置 Token</button>
+                </div>
+              </div>
+              <div class="cmd-bar" style="margin-top:6px;">
+                <code id="iosWebhookToken">loading...</code>
+                <button class="btn btn-sm" data-copy-target="iosWebhookToken">复制 Token</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="g-step">
+            <span class="g-badge">3</span>
+            <div class="g-body">
+              <div class="g-title">在 iPhone「快捷指令」里 60 秒建一条自动化（关键避坑已标红）</div>
+              <div class="g-desc">
+                ① 打开 iPhone 自带 <strong>快捷指令</strong> App → 底部切到 <strong>自动化</strong> → 右上角 <code>+</code> → 选 <strong>信息</strong>；<br />
+                ② 「发件人」留空；<strong>「信息包含」务必填中文左括号 <code>【</code></strong>（⚠️ 避坑：国外教程教填空格，但国内验证码短信常常没有空格，几乎 100% 带公司签名 <code>【北森】</code> / <code>【Moka】</code>；外企英文短信可额外再建一条包含 <code>code</code>）；<br />
+                ③ 选择 <strong>立即运行</strong>（不要选“运行前询问”），点下一步 → <strong>新建空白自动化</strong>；<br />
+                ④ 添加动作 <code>匹配文本</code>，正则填 <code>验证码|校验码|动态码|校验|code|otp</code>，输入选 <code>快捷指令输入</code>；<br />
+                ⑤ 添加 <code>如果</code>（当 匹配结果 有任何值），在里面添加动作 <strong>获取 URL 内容</strong>：<br />
+                &nbsp;&nbsp;&nbsp;• URL 填上面复制的 Webhook 地址；<br />
+                &nbsp;&nbsp;&nbsp;• 点开「展开更多」：方法选 <strong>POST</strong>，请求体选 <strong>JSON</strong>，添加两个文本字段：<br />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;键 <code>body</code> → 值选变量 <code>快捷指令输入</code>；键 <code>token</code> → 值粘贴上面的 Token；<br />
+                &nbsp;&nbsp;&nbsp;• ⚠️ <strong>关闭「运行时显示」</strong>！首次运行弹窗时务必点 <strong>始终允许</strong>。
+              </div>
+            </div>
+          </div>
+
+          <div class="g-step">
+            <span class="g-badge">4</span>
+            <div class="g-body">
+              <div class="g-title">验证接收</div>
+              <div class="g-desc">配完后，随便去一个校招官网点一次「获取短信验证码」（或先点本页右上角「发送模拟短信测试闭环」），底部的「实时验证码收件箱」会自动跳出验证码！</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode C: Android SmsForwarder -->
+        <div id="smsGuide-android_sf" class="guide-steps" style="display:none;">
+          <div class="callout info">
+            <strong>适用人群：</strong> 任何安卓手机用户（或用闲置旧安卓插副卡做 24 小时稳定转发）。搭配 GitHub 开源的 <strong>SmsForwarder</strong>，稳定性接近 100%。
+          </div>
+          <div class="g-step">
+            <span class="g-badge">1</span>
+            <div class="g-body">
+              <div class="g-title">安装开源 SmsForwarder 并添加「Webhook 发送通道」</div>
+              <div class="g-desc">
+                打开 SmsForwarder → <strong>发送通道 → 新增 → Webhook</strong>：<br />
+                • 请求方式选 <strong>POST</strong>；<br />
+                • Webhook Server 填下面地址（记得用 <code>--host 0.0.0.0</code> 启动本工具，或填你的公网中转域名）：
+              </div>
+              <div class="cmd-bar">
+                <code id="andWebhookUrl">http://127.0.0.1:8765/api/otp/webhook</code>
+                <button class="btn btn-sm" data-copy-target="andWebhookUrl">复制地址</button>
+              </div>
+            </div>
+          </div>
+          <div class="g-step">
+            <span class="g-badge">2</span>
+            <div class="g-body">
+              <div class="g-title">粘贴自定义 JSON 模板并设置关键词规则</div>
+              <div class="g-desc">在 SmsForwarder 的「自定义模板」粘贴下方 JSON，在「转发规则」里仅匹配包含 <code>验证码|校验码|动态码|code|otp</code> 的短信即可：</div>
+              <div class="code-block" id="andJsonTpl"></div>
+              <button class="btn btn-sm" style="align-self:flex-start;margin-top:6px;" data-copy-target="andJsonTpl">复制 JSON 模板</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid #f1f3f5;padding-top:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:13.5px;font-weight:700;">🧬 多赛道简历矩阵（扩展 v2.0 自动按岗位切换 + BOSS 副驾驶复用）</div>
+              <div style="font-size:12px;color:var(--ink-3);">投运营/销售BD/市场/管培时自动重排最相关经历、切换自我评价并提示标准 PDF 命名</div>
+            </div>
+            <a class="btn btn-sm btn-accent-soft" href="/radar/index.html?tab=digest">🎯 去调试 BOSS 排雷与开场白 →</a>
+          </div>
+          <div id="variantMatrixGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;"></div>
+        </div>
+
+        <div class="step-nav">
+          <button class="btn" data-goto="1">← 返回第 1 步</button>
+          <button class="btn btn-primary" data-goto="3">进入第 3 步：连接邮箱 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: EMAIL OTP & PROGRESS RADAR ==================== -->
+    <section class="step-panel" id="panel-3">
+      <div class="s-card">
+        <div class="s-card-head">
+          <div>
+            <h2>第 3 步：连接邮箱验证码 & 校招进度雷达</h2>
+            <p>点一下你简历里填的邮箱，下面立刻展开专属 3 步获取授权码教程。配置好以后，既能自动填邮箱登录验证码，还能一键扫出近 14 天的测评/笔试/面试通知！</p>
+          </div>
+          <span class="tag tag-ok">严格 BODY.PEEK 只读 · 绝不标已读</span>
+        </div>
+
+        <div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:8px;">① 先选择你使用的邮箱服务商：</div>
+          <div class="prov-grid" id="provGrid">
+            <button class="prov-card active" data-prov="qq">QQ 邮箱</button>
+            <button class="prov-card" data-prov="163">网易 163</button>
+            <button class="prov-card" data-prov="126">网易 126</button>
+            <button class="prov-card" data-prov="gmail">Gmail</button>
+            <button class="prov-card" data-prov="outlook">Outlook</button>
+            <button class="prov-card" data-prov="custom">教育网/企业邮</button>
+          </div>
+        </div>
+
+        <div id="emailGuideBox" class="guide-steps"></div>
+
+        <div style="border-top:1px solid #f1f3f5;padding-top:16px;">
+          <div style="font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:10px;">② 填入你的邮箱与刚刚生成的授权码（注意不是登录密码）：</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>你的邮箱地址 *</label>
+              <input class="input" id="emUser" placeholder="123456789@qq.com" />
+            </div>
+            <div class="field">
+              <label>IMAP 授权码 / 应用专用密码 *</label>
+              <input class="input" id="emAuth" type="password" placeholder="填写网页端生成的 16 位授权码" />
+              <small id="emAuthStatus">仅保存在本机 data/otp_config.json</small>
+            </div>
+            <div class="field">
+              <label>IMAP 服务器（选服务商已自动填好）</label>
+              <div style="display:flex;gap:6px;">
+                <input class="input" id="emHost" value="imap.qq.com" style="flex:1;" />
+                <input class="input" id="emPort" value="993" style="width:72px;" />
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-primary" id="btnSaveAndTestEmail">🔌 保存并一键测试邮箱连通</button>
+            <button class="btn btn-accent-soft" id="btnScanProgress">📡 扫描近 14 天笔试/测评/面试进度</button>
+            <button class="btn btn-sm" id="btnSimEmail">🧪 发模拟邮箱码测试</button>
+          </div>
+          <div id="emailTestResult" style="margin-top:12px;"></div>
+          <div id="progressScanResult" style="margin-top:12px;"></div>
+        </div>
+
+        <!-- Advanced Cloudflare Email Worker collapsible guide -->
+        <details class="adv-box">
+          <summary>🚀 进阶 / 隐私隔离方案：不想交出主邮箱授权码？用「主邮箱规则转发 + Cloudflare Email Worker」</summary>
+          <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px;font-size:12.5px;color:var(--ink-2);line-height:1.65;">
+            <div>
+              <strong>原理：</strong> 简历照常写你的主力 QQ/163/Gmail，但在主邮箱网页版设一条过滤规则——<strong>主题/正文含「验证码 / 校招 / 笔试 / 测评 / 面试」时自动转发副本到你的自有域名邮箱（如 <code>otp@yourdomain.com</code>）</strong>。该域名在 Cloudflare 开启 Email Routing 绑定下方 35 行 Worker，即可零授权码、毫秒级推送到本工具或云端。
+            </div>
+            <div class="code-block" id="cfWorkerCode"></div>
+            <button class="btn btn-sm" style="align-self:flex-start;" data-copy-target="cfWorkerCode">复制 Cloudflare Email Worker 代码</button>
+          </div>
+        </details>
+
+        <div style="border-top:1px solid #f1f3f5;padding-top:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:13.5px;font-weight:700;">🧬 多赛道简历矩阵（扩展 v2.0 自动按岗位切换 + BOSS 副驾驶复用）</div>
+              <div style="font-size:12px;color:var(--ink-3);">投运营/销售BD/市场/管培时自动重排最相关经历、切换自我评价并提示标准 PDF 命名</div>
+            </div>
+            <a class="btn btn-sm btn-accent-soft" href="/radar/index.html?tab=digest">🎯 去调试 BOSS 排雷与开场白 →</a>
+          </div>
+          <div id="variantMatrixGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;"></div>
+        </div>
+
+        <div class="step-nav">
+          <button class="btn" data-goto="2">← 返回第 2 步</button>
+          <button class="btn btn-primary" data-goto="4">进入第 4 步：安装插件 & 实战体验 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: EXTENSION + QUEUE + PLAYWRIGHT ==================== -->
+    <section class="step-panel" id="panel-4">
+      <div class="s-card">
+        <div class="s-card-head">
+          <div>
+            <h2>第 4 步：安装浏览器自动填表插件（0 代码门槛，10 秒搞定）</h2>
+            <p>支持 Chrome / Edge / Arc / Brave。装好后，打开北森、Moka、国聘、大易、飞书招聘或任意公司网申页，右下角都会出现「RC 校招填表助手」，一点全填满、一点填验证码。</p>
+          </div>
+          <a class="btn btn-accent" href="/api/extension/download">⬇️ 下载自动填表插件 (.zip)</a>
+        </div>
+
+        <div class="guide-steps">
+          <div class="g-step">
+            <span class="g-badge">1</span>
+            <div class="g-body">
+              <div class="g-title">下载并解压插件包（本机用户也可以直接加载现有文件夹）</div>
+              <div class="g-desc">点击右上角 <strong>下载自动填表插件 (.zip)</strong> 发给朋友即可推广使用；如果你就在当前这台电脑上，甚至不用解压，直接复制下面路径即可：</div>
+              <div class="cmd-bar">
+                <code id="extPathCode">加载中…</code>
+                <button class="btn btn-sm" data-copy-target="extPathCode">复制文件夹路径</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="g-step">
+            <span class="g-badge">2</span>
+            <div class="g-body">
+              <div class="g-title">在 Chrome 或 Edge 中 3 秒加载扩展</div>
+              <div class="g-desc">
+                ① 浏览器新建标签页，地址栏输入 <code>chrome://extensions</code>（Edge 输入 <code>edge://extensions</code>）回车；<br />
+                ② 打开右上角 <strong>开发者模式</strong> 开关；<br />
+                ③ 点击左上角 <strong>加载已解压的扩展程序</strong>，选中解压后的 <code>resume-craft-autofill</code>（或上面复制的 <code>extension</code> 目录）即完成安装！
+              </div>
+            </div>
+          </div>
+
+          <div class="g-step">
+            <span class="g-badge">3</span>
+            <div class="g-body">
+              <div class="g-title">刷新本页面，直接在下方「模拟网申沙盒」试跑！</div>
+              <div class="g-desc">装完后按一下 <code>F5</code> 刷新本页，你会在右下角看到 <strong>RC 校招填表助手</strong> 悬浮窗。点击「✨ 一键智能填表」和「📱 填短信码」，10 秒验证整套体验！</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Apply Queue Manager + Optional Playwright Runner -->
+        <div style="border-top:1px solid #f1f3f5;padding-top:18px;display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div style="font-size:15px;font-weight:700;">📋 我的待投递队列（投递大厅点「加入自动投递」也会同步到这里）</div>
+              <div style="font-size:12.5px;color:var(--ink-2);">支持逐个打开网页用插件一键填，也支持进阶 Playwright 半自动批量打开。</div>
+            </div>
+            <span class="tag" id="pwStatusTag">检测 Playwright…</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:160px 1fr auto;gap:8px;">
+            <input class="input" id="qCompany" placeholder="公司名（如 字节跳动）" />
+            <input class="input" id="qUrl" placeholder="粘贴网申直投链接 https://..." />
+            <button class="btn btn-primary" id="btnAddQueue">+ 加入队列</button>
+          </div>
+          <div class="q-list" id="queueList"></div>
+
+          <details class="adv-box">
+            <summary>⚡ 极客进阶：Playwright 持久化真实 Chrome 半自动批量投递（自动传 PDF 简历 + 遇验证码自动等码）</summary>
+            <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--ink-2);">
+              <div>适合一次集中投 20+ 家北森/Moka/国聘。它会自动复用你自己的 Chrome 登录态、自动上传你用画布导出的纯矢量 PDF 简历、遇图形滑块或最终提交前自动暂停等你确认：</div>
+              <div class="cmd-bar">
+                <code id="pwInstallCmd">pip3 install playwright && python3 -m playwright install chromium</code>
+                <button class="btn btn-sm" data-copy-target="pwInstallCmd">复制安装命令</button>
+              </div>
+              <div class="cmd-bar">
+                <code id="pwRunCmd">python3 scripts/auto_apply.py --resume-pdf output/resume.pdf</code>
+                <button class="btn btn-sm" data-copy-target="pwRunCmd">复制启动命令</button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div style="border-top:1px solid #f1f3f5;padding-top:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:13.5px;font-weight:700;">🧬 多赛道简历矩阵（扩展 v2.0 自动按岗位切换 + BOSS 副驾驶复用）</div>
+              <div style="font-size:12px;color:var(--ink-3);">投运营/销售BD/市场/管培时自动重排最相关经历、切换自我评价并提示标准 PDF 命名</div>
+            </div>
+            <a class="btn btn-sm btn-accent-soft" href="/radar/index.html?tab=digest">🎯 去调试 BOSS 排雷与开场白 →</a>
+          </div>
+          <div id="variantMatrixGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;"></div>
+        </div>
+
+        <div class="step-nav">
+          <button class="btn" data-goto="3">← 返回第 3 步</button>
+          <a class="btn btn-primary" href="/jobs/index.html">全部就绪！去投递大厅选岗 →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ALWAYS-ON LIVE OTP INBOX + SANDBOX PLAYGROUND ==================== -->
+    <section class="playground" id="sandboxCard">
+      <!-- Left: Live OTP Inbox -->
+      <div class="s-card">
+        <div class="s-card-head">
+          <div>
+            <h2>📥 实时验证码收件箱（Live Monitor）</h2>
+            <p>短信、快捷指令 Webhook、邮箱验证码全部汇集于此，支持一键复制与插件秒填。</p>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" id="btnAutoPoll">⏱ 开启自动刷新</button>
+            <button class="btn btn-sm" id="btnPollNow">🔄 刷新</button>
+          </div>
+        </div>
+
+        <div class="otp-hero">
+          <div>
+            <div style="font-size:11.5px;color:#94a3b8;" id="heroOtpMeta">尚未检测到新验证码（可点下方模拟测试）</div>
+            <div class="otp-digits" id="heroOtpCode">------</div>
+          </div>
+          <button class="btn btn-accent btn-sm" id="btnCopyHeroOtp">复制验证码</button>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnQuickSimSms">🧪 模拟收到短信码</button>
+          <button class="btn btn-sm" id="btnQuickSimEmail">🧪 模拟收到邮箱码</button>
+        </div>
+
+        <div class="otp-list" id="otpList">
+          <div style="font-size:12.5px;color:var(--ink-3);padding:16px 0;text-align:center;">
+            点击「刷新」读取最新短信/邮箱码，或点「模拟收到短信码」立即体验。
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Interactive Mock ATS Portal Sandbox -->
+      <div class="s-card">
+        <div class="s-card-head">
+          <div>
+            <h2>🧪 校招网申模拟沙盒（模拟北森 / Moka 表单）</h2>
+            <p>不敢直接去真公司官网试？在这里体验！装好扩展后点右下角 <strong>RC 悬浮窗</strong>，没装扩展也可以点右边按钮先预览填充效果。</p>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-accent-soft btn-sm" id="btnPreviewSandboxFill">✨ 页内试跑填表</button>
+            <button class="btn btn-sm" id="btnClearSandbox">清空</button>
+          </div>
+        </div>
+
+        <form id="sandboxForm" class="form-grid-2" onsubmit="event.preventDefault(); toast('模拟演练成功！真实网申中请人工复核绿/橙框内容后再手动提交。');">
+          <div class="field">
+            <label for="sbName">真实姓名</label>
+            <input class="input" id="sbName" name="realName" placeholder="请输入姓名" />
+          </div>
+          <div class="field">
+            <label for="sbGender">性别</label>
+            <select class="select" id="sbGender" name="gender">
+              <option value="">请选择性别</option>
+              <option value="男">男</option>
+              <option value="女">女</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sbPhone">手机号码</label>
+            <input class="input" id="sbPhone" name="mobile" placeholder="请输入 11 位手机号" />
+          </div>
+          <div class="field">
+            <label for="sbOtp">短信 / 邮箱验证码</label>
+            <input class="input" id="sbOtp" name="verifyCode" placeholder="点击悬浮窗「填短信码」自动填入" />
+          </div>
+          <div class="field">
+            <label for="sbEmail">电子邮箱</label>
+            <input class="input" id="sbEmail" name="email" placeholder="请输入常用邮箱" />
+          </div>
+          <div class="field">
+            <label for="sbSchool">毕业院校</label>
+            <input class="input" id="sbSchool" name="school" placeholder="请输入学校全称" />
+          </div>
+          <div class="field">
+            <label for="sbMajor">所学专业</label>
+            <input class="input" id="sbMajor" name="major" placeholder="请输入专业名称" />
+          </div>
+          <div class="field">
+            <label for="sbGpa">GPA / 绩点</label>
+            <input class="input" id="sbGpa" name="gpa" placeholder="例如 3.65/4.0" />
+          </div>
+          <div class="field">
+            <label for="sbCity">意向城市</label>
+            <input class="input" id="sbCity" name="expectedCity" placeholder="例如 北京、上海" />
+          </div>
+          <div class="field">
+            <label for="sbAvail">可到岗时间</label>
+            <input class="input" id="sbAvail" name="availableDate" placeholder="例如 随时可到岗" />
+          </div>
+          <div class="field full">
+            <label for="sbIntro">自我评价 / 个人优势</label>
+            <textarea class="textarea" id="sbIntro" name="selfIntro" rows="2" placeholder="请简述你的核心优势…"></textarea>
+          </div>
+          <div class="field full" style="flex-direction:row;justify-content:space-between;align-items:center;">
+            <span style="font-size:12px;color:var(--ink-3);">安全护栏：自动填充永远不会替你点右侧按钮</span>
+            <button type="submit" class="btn btn-primary btn-sm">人工核对后手动提交（模拟）</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div class="rc-toast" id="toast"></div>
+
+<script>
+let ENV = {};
+let PROFILE = {};
+let QUEUE = [];
+let CURRENT_STEP = 1;
+let CURRENT_PROV = 'qq';
+let POLL_TIMER = null;
+let HERO_CODE = '';
+
+const EMAIL_GUIDES = {
+  qq: [
+    ['登录 QQ 邮箱网页版', '用电脑浏览器打开 <a href="https://mail.qq.com/" target="_blank" style="color:var(--accent);text-decoration:underline;">mail.qq.com</a>，点击顶部导航栏的 <strong>设置</strong> → 切到 <strong>账号</strong> 标签页。'],
+    ['开启 IMAP/SMTP 服务', '往下滚动找到「POP3/IMAP/SMTP/Exchange/CardDAV/CalDAV服务」，点击 <strong>开启 IMAP/SMTP 服务</strong>（按页面提示用绑定手机发一条验证短信）。'],
+    ['复制 16 位授权码填入下方', '验证通过后页面会弹出一串 <strong>16 位小写字母授权码</strong>，直接复制粘到下方「授权码」输入框（注意：不要填 QQ 登录密码）。'],
+  ],
+  '163': [
+    ['登录网易 163 邮箱网页版', '打开 <a href="https://mail.163.com/" target="_blank" style="color:var(--accent);text-decoration:underline;">mail.163.com</a>，点击顶部 <strong>设置 → POP3/SMTP/IMAP</strong>。'],
+    ['开启 IMAP/SMTP 并新增授权密码', '勾选开启 <strong>IMAP/SMTP服务</strong>，点「新增授权密码」完成手机验证，系统会生成一串仅显示一次的授权码。'],
+    ['直接填入下方即可（已内置 163 避坑补丁）', '本工具已在底层自动补发网易要求的 RFC 2971 <code>ID</code> 客户端身份声明，彻底杜绝常见工具连接 163 报 <code>Unsafe Login</code> 的问题。'],
+  ],
+  '126': [
+    ['登录网易 126 邮箱网页版', '打开 <a href="https://mail.126.com/" target="_blank" style="color:var(--accent);text-decoration:underline;">mail.126.com</a>，点击顶部 <strong>设置 → POP3/SMTP/IMAP</strong>。'],
+    ['开启 IMAP 服务并生成授权密码', '开启 IMAP/SMTP 服务，按提示新增客户端授权密码并复制。'],
+    ['填入下方测试连通', '已内置网易 126 专属 RFC 2971 兼容补丁，严格 <code>BODY.PEEK</code> 只读拉取。'],
+  ],
+  gmail: [
+    ['先确认 Google 账号已开启两步验证', '进入 Google 账号安全页，确认「两步验证 (2-Step Verification)」处于开启状态。'],
+    ['生成 16 位应用专用密码 (App Password)', '打开 <a href="https://myaccount.google.com/apppasswords" target="_blank" style="color:var(--accent);text-decoration:underline;">myaccount.google.com/apppasswords</a>，名称填 <code>Resume-Craft</code> 点创建，复制生成的 16 位密码（去掉空格即可）。'],
+    ['填入下方并确保电脑可访问 Gmail', 'IMAP 服务器已自动填为 <code>imap.gmail.com:993</code>，点「保存并一键测试」验证。'],
+  ],
+  outlook: [
+    ['开启 Microsoft 账号双重验证', '打开 <a href="https://account.microsoft.com/security" target="_blank" style="color:var(--accent);text-decoration:underline;">account.microsoft.com/security</a> → 高级安全选项。'],
+    ['创建应用密码', '在「应用密码」栏点「创建新应用密码」，复制生成密码（注：若学校/微软组织禁用基础 IMAP 密码，推荐使用下方 Cloudflare 规则转发方案）。'],
+    ['填入下方测试连通', '服务器已自动设为 <code>outlook.office365.com:993</code>。'],
+  ],
+  custom: [
+    ['向学校/企业邮箱确认 IMAP 地址', '高校教育网（如 <code>imap.xxx.edu.cn</code>）或腾讯企业邮（<code>imap.exmail.qq.com</code>）通常在网页版「设置 → 客户端设置」里能看到 IMAP 地址与 SSL 端口 993。'],
+    ['生成独立客户端授权码', '若邮箱开启了安全登录，请使用专属客户端授权码；未开启时使用邮箱密码即可。'],
+    ['填入下方点「保存并一键测试」', '如果不知道怎么查，可以在百度搜索「你的邮箱后缀 + IMAP 设置」。'],
+  ],
+};
+
+function esc(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._rcToastTimer);
+  window._rcToastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function switchStep(step) {
+  CURRENT_STEP = Number(step);
+  document.querySelectorAll('.step-tab').forEach(t => t.classList.toggle('active', Number(t.dataset.step) === CURRENT_STEP));
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${CURRENT_STEP}`));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function selectSmsMode(mode, save = false) {
+  document.querySelectorAll('#smsModePills .mode-pill').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  ['mac_chatdb', 'ios_shortcut', 'android_sf'].forEach(m => {
+    const el = document.getElementById(`smsGuide-${m}`);
+    if (el) el.style.display = m === mode ? 'flex' : 'none';
+  });
+  if (save) {
+    fetch('/api/otp/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ smsMode: mode }),
+    });
+  }
+}
+
+function renderEmailGuide(prov) {
+  CURRENT_PROV = prov;
+  document.querySelectorAll('#provGrid .prov-card').forEach(c => c.classList.toggle('active', c.dataset.prov === prov));
+  const presets = ENV.emailPresets || {};
+  const meta = presets[prov];
+  if (meta) {
+    if (prov !== 'custom') {
+      document.getElementById('emHost').value = meta.host;
+      document.getElementById('emPort').value = meta.port || 993;
+    }
+    if (meta.placeholder) document.getElementById('emUser').placeholder = meta.placeholder;
+  }
+  const steps = EMAIL_GUIDES[prov] || EMAIL_GUIDES.custom;
+  document.getElementById('emailGuideBox').innerHTML = steps.map((s, idx) => `
+    <div class="g-step">
+      <span class="g-badge">${idx + 1}</span>
+      <div class="g-body">
+        <div class="g-title">${s[0]}</div>
+        <div class="g-desc">${s[1]}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderCfWorkerCode(webhookUrl, token) {
+  const code = `// Cloudflare Email Routing → Email Worker (零授权码转发验证码与校招邮件)
+export default {
+  async email(message, env, ctx) {
+    const raw = await new Response(message.raw).text();
+    const subject = message.headers.get("subject") || "";
+    const from = message.from || "";
+    const m = raw.match(/(?:验证码|校验码|动态码|code|otp)[^\\dA-Za-z]{0,12}([0-9]{4,8})/i);
+    await fetch("${webhookUrl}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-RC-Token": "${token}" },
+      body: JSON.stringify({
+        channel: "email",
+        source: "cloudflare_worker",
+        sender: from,
+        subject,
+        body: raw.slice(0, 1500),
+        code: m ? m[1] : "",
+      }),
+    });
+  },
+};`;
+  document.getElementById('cfWorkerCode').textContent = code;
+}
+
+function renderAndroidJson(token) {
+  const tpl = JSON.stringify({
+    channel: "sms",
+    source: "android_smsforwarder",
+    sender: "[from]",
+    body: "[msg]",
+    token,
+  }, null, 2);
+  document.getElementById('andJsonTpl').textContent = tpl;
+}
+
+function updateStepperBadges(steps) {
+  const map = [
+    [1, steps.profile, '已完善', '待完善'],
+    [2, steps.sms, '已连通', '待配置'],
+    [3, steps.email, '已配置', '待配置'],
+    [4, steps.extension, '可下载', '待就绪'],
+  ];
+  map.forEach(([n, ok, okTxt, pendTxt]) => {
+    const tab = document.querySelector(`.step-tab[data-step="${n}"]`);
+    const tag = document.getElementById(`stTag${n}`);
+    const num = document.getElementById(`stNum${n}`);
+    if (!tab) return;
+    tab.classList.toggle('done', !!ok);
+    num.textContent = ok ? '✓' : String(n);
+    tag.textContent = ok ? okTxt : pendTxt;
+    tag.className = 'tag' + (ok ? ' tag-ok' : '');
+  });
+}
+
+function fillProfileForm(p) {
+  PROFILE = p || {};
+  const b = p.basics || {};
+  const e = p.education || {};
+  document.getElementById('pName').value = b.name || '';
+  document.getElementById('pGender').value = b.gender || '';
+  document.getElementById('pPhone').value = b.phone || '';
+  document.getElementById('pEmail').value = b.email || '';
+  document.getElementById('pPolitical').value = b.politicalStatus || '';
+  document.getElementById('pBirth').value = b.birthDate || '';
+  document.getElementById('pCurCity').value = b.currentCity || '';
+  document.getElementById('pExpCities').value = b.expectedCities || '';
+  document.getElementById('pSalary').value = b.expectedSalary || '';
+  document.getElementById('pAvail').value = b.availableDate || '';
+  document.getElementById('pWechat').value = b.wechat || '';
+  document.getElementById('pIdCard').value = b.idCard || '';
+  document.getElementById('pPortfolio').value = b.portfolioUrl || '';
+  document.getElementById('eSchool').value = e.school || '';
+  document.getElementById('eCollege').value = e.college || '';
+  document.getElementById('eMajor').value = e.major || '';
+  document.getElementById('eDegree').value = e.degree || '';
+  document.getElementById('eStart').value = e.startDate || '';
+  document.getElementById('eEnd').value = e.endDate || '';
+  document.getElementById('eGpa').value = e.gpa || '';
+  document.getElementById('eRank').value = e.rank || '';
+  document.getElementById('eHonors').value = e.honors || '';
+  document.getElementById('pSkills').value = p.skills || '';
+  document.getElementById('pSelfIntro').value = p.selfIntro || '';
+  renderQaList(p.qaBank || []);
+}
+
+function renderQaList(list) {
+  const el = document.getElementById('qaList');
+  el.innerHTML = (list || []).map((item, idx) => `
+    <div class="qa-row" data-qa-idx="${idx}">
+      <input class="input qa-q" value="${esc(item.q)}" placeholder="问题关键词（如 到岗时间）" />
+      <input class="input qa-a" value="${esc(item.a)}" placeholder="你的标准回答" />
+      <button class="btn btn-sm" data-del-qa="${idx}">删除</button>
+    </div>
+  `).join('');
+  el.querySelectorAll('[data-del-qa]').forEach(b => {
+    b.onclick = () => {
+      const cur = collectProfileFromForm();
+      cur.qaBank.splice(Number(b.dataset.delQa), 1);
+      renderQaList(cur.qaBank);
+    };
+  });
+}
+
+function collectProfileFromForm() {
+  const qaRows = Array.from(document.querySelectorAll('#qaList .qa-row')).map(r => ({
+    q: r.querySelector('.qa-q').value.trim(),
+    a: r.querySelector('.qa-a').value.trim(),
+  })).filter(x => x.q || x.a);
+
+  return {
+    ...PROFILE,
+    basics: {
+      name: document.getElementById('pName').value.trim(),
+      gender: document.getElementById('pGender').value,
+      phone: document.getElementById('pPhone').value.trim(),
+      email: document.getElementById('pEmail').value.trim(),
+      politicalStatus: document.getElementById('pPolitical').value.trim(),
+      birthDate: document.getElementById('pBirth').value.trim(),
+      currentCity: document.getElementById('pCurCity').value.trim(),
+      expectedCities: document.getElementById('pExpCities').value.trim(),
+      expectedSalary: document.getElementById('pSalary').value.trim(),
+      availableDate: document.getElementById('pAvail').value.trim(),
+      wechat: document.getElementById('pWechat').value.trim(),
+      idCard: document.getElementById('pIdCard').value.trim(),
+      portfolioUrl: document.getElementById('pPortfolio').value.trim(),
+    },
+    education: {
+      school: document.getElementById('eSchool').value.trim(),
+      college: document.getElementById('eCollege').value.trim(),
+      major: document.getElementById('eMajor').value.trim(),
+      degree: document.getElementById('eDegree').value.trim(),
+      startDate: document.getElementById('eStart').value.trim(),
+      endDate: document.getElementById('eEnd').value.trim(),
+      gpa: document.getElementById('eGpa').value.trim(),
+      rank: document.getElementById('eRank').value.trim(),
+      honors: document.getElementById('eHonors').value.trim(),
+    },
+    skills: document.getElementById('pSkills').value.trim(),
+    selfIntro: document.getElementById('pSelfIntro').value.trim(),
+    qaBank: qaRows,
+  };
+}
+
+async function saveProfile() {
+  const payload = collectProfileFromForm();
+  const res = await fetch('/api/autofill/profile', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    PROFILE = data.profile;
+    toast('网申标准档案已保存，浏览器插件将实时生效');
+    await loadStatus();
+  }
+}
+
+function renderQueue() {
+  const el = document.getElementById('queueList');
+  if (!QUEUE.length) {
+    el.innerHTML = `<div style="font-size:12.5px;color:var(--ink-3);padding:12px;text-align:center;border:1px dashed var(--border);border-radius:10px;">队列暂无岗位。可直接在上方粘链接，或去 <a href="/jobs/index.html" style="color:var(--accent);text-decoration:underline;">投递大厅</a> 点击任意岗位的「⚡ 加入自动投递」。</div>`;
+    return;
+  }
+  el.innerHTML = QUEUE.map(item => `
+    <div class="q-item">
+      <div style="min-width:0;flex:1;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:13.5px;">${esc(item.company || '待投递岗位')}</strong>
+          <span class="tag ${item.status === '已投递' ? 'tag-ok' : 'tag-accent'}">${esc(item.status || '待投递')}</span>
+          ${item.code ? `<span class="tag">内推码 ${esc(item.code)}</span>` : ''}
+        </div>
+        <div style="font-size:12px;color:var(--ink-3);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          ${esc(item.roles || item.url || '')}
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        ${item.url ? `<a class="btn btn-primary btn-sm" href="${esc(item.url)}" target="_blank" rel="noopener">打开网申用插件填 ↗</a>` : ''}
+        <button class="btn btn-sm" data-mark-done="${esc(item.id)}">${item.status === '已投递' ? '标为待投' : '标记已投'}</button>
+        <button class="btn btn-sm" data-del-q="${esc(item.id)}">移除</button>
+      </div>
+    </div>
+  `).join('');
+
+  el.querySelectorAll('[data-mark-done]').forEach(b => {
+    b.onclick = async () => {
+      const target = QUEUE.find(x => x.id === b.dataset.markDone);
+      if (!target) return;
+      const nextSt = target.status === '已投递' ? '待投递' : '已投递';
+      const r = await (await fetch('/api/apply/queue', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'upsert', item: { ...target, status: nextSt } }),
+      })).json();
+      QUEUE = r.queue || [];
+      renderQueue();
+    };
+  });
+  el.querySelectorAll('[data-del-q]').forEach(b => {
+    b.onclick = async () => {
+      const r = await (await fetch('/api/apply/queue', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'remove', id: b.dataset.delQ }),
+      })).json();
+      QUEUE = r.queue || [];
+      renderQueue();
+    };
+  });
+}
+
+async function pollOtps(silent = false) {
+  const res = await fetch('/api/otp/latest?channel=any', { cache: 'no-store' });
+  const data = await res.json();
+  const latest = data.latest;
+  const items = data.items || [];
+
+  if (latest && latest.code) {
+    HERO_CODE = latest.code;
+    document.getElementById('heroOtpCode').textContent = latest.code;
+    const chTxt = latest.channel === 'email' ? '📧 邮箱' : '📱 短信';
+    document.getElementById('heroOtpMeta').textContent = `${chTxt} · ${latest.brand || latest.source} · ${latest.timeStr}`;
+  }
+
+  const listEl = document.getElementById('otpList');
+  if (!items.length) {
+    listEl.innerHTML = `<div style="font-size:12.5px;color:var(--ink-3);padding:16px 0;text-align:center;">暂无新验证码。点上方「模拟收到短信码」即可测试提取与自动填入。</div>`;
+  } else {
+    listEl.innerHTML = items.map(it => `
+      <div class="otp-item">
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+            <span class="tag ${it.channel === 'email' ? 'tag-accent' : 'tag-ok'}">${it.channel === 'email' ? '邮箱' : '短信'}</span>
+            <strong style="font-size:12.5px;">${esc(it.brand || it.source)}</strong>
+            <span style="font-size:11px;color:var(--ink-3);">${esc(it.timeStr)}</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.subject || it.body)}</div>
+        </div>
+        <button class="otp-item-code" style="border:none;cursor:pointer;" data-copy-otp="${esc(it.code)}" title="点击复制">${esc(it.code)}</button>
+      </div>
+    `).join('');
+    listEl.querySelectorAll('[data-copy-otp]').forEach(b => {
+      b.onclick = () => {
+        navigator.clipboard?.writeText(b.dataset.copyOtp);
+        toast(`已复制验证码 ${b.dataset.copyOtp}`);
+      };
+    });
+  }
+  if (!silent) toast(latest ? `已拉取最新验证码：${latest.code}` : '暂未发现新验证码');
+}
+
+async function simulateOtp(channel) {
+  const res = await fetch('/api/otp/test-webhook', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ channel }),
+  });
+  const data = await res.json();
+  if (data.ok && data.item) {
+    toast(`已模拟收到${channel === 'email' ? '邮箱' : '短信'}验证码 ${data.item.code}！`);
+    await pollOtps(true);
+    await loadStatus();
+  }
+}
+
+async function loadStatus() {
+  ENV = await (await fetch('/api/otp/status', { cache: 'no-store' })).json();
+  const osLabel = ENV.os === 'Darwin' ? 'macOS · 支持直读 iPhone 同步短信' : `${ENV.os} · 推荐快捷指令 / 安卓转发`;
+  document.getElementById('envOsBadge').textContent = osLabel;
+  updateStepperBadges(ENV.steps || {});
+
+  const cfg = ENV.config || {};
+  const tok = cfg.webhookToken || '';
+  const lanUrl = ENV.webhookLanUrl || ENV.webhookLocalUrl;
+  document.getElementById('iosWebhookUrl').textContent = lanUrl;
+  document.getElementById('andWebhookUrl').textContent = lanUrl;
+  document.getElementById('iosWebhookToken').textContent = tok;
+  document.getElementById('lanStartCmd').textContent =
+    `python3 scripts/serve_editor.py --data schema/sample_resume.json --serve --host 0.0.0.0 --port ${ENV.port || 8765}`;
+  document.getElementById('extPathCode').textContent = ENV.extensionPath || 'resume-craft/extension';
+
+  renderCfWorkerCode(lanUrl, tok);
+  renderAndroidJson(tok);
+
+  const em = cfg.email || {};
+  renderEmailGuide(em.provider || 'qq');
+  if (em.user) document.getElementById('emUser').value = em.user;
+  if (em.host) document.getElementById('emHost').value = em.host;
+  if (em.port) document.getElementById('emPort').value = em.port;
+  document.getElementById('emAuthStatus').textContent = em.hasAuthCode
+    ? '✅ 已在本机保存授权码（留空即可继续沿用，输入新值将覆盖）'
+    : '仅保存在本机 data/otp_config.json（已 .gitignore 忽略上传）';
+
+  const pwTag = document.getElementById('pwStatusTag');
+  pwTag.textContent = ENV.hasPlaywright ? '✅ Playwright 已安装' : 'Playwright 未安装（选配，浏览器插件已免装可用）';
+  pwTag.className = 'tag' + (ENV.hasPlaywright ? ' tag-ok' : '');
+}
+
+async function initPage() {
+  await loadStatus();
+  const cfg = ENV.config || {};
+  selectSmsMode(cfg.smsMode || (ENV.os === 'Darwin' ? 'mac_chatdb' : 'ios_shortcut'), false);
+
+  const prof = await (await fetch('/api/autofill/profile', { cache: 'no-store' })).json();
+  fillProfileForm(prof);
+
+  const qRes = await (await fetch('/api/apply/queue', { cache: 'no-store' })).json();
+  QUEUE = qRes.queue || [];
+
+  // Check if navigated from /jobs with ?addCompany=...&addUrl=...
+  const params = new URLSearchParams(location.search);
+  if (params.get('addUrl') || params.get('addCompany')) {
+    const r = await (await fetch('/api/apply/queue', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'upsert',
+        item: {
+          id: params.get('addId') || undefined,
+          company: params.get('addCompany') || '校招岗位',
+          roles: params.get('addRoles') || '',
+          code: params.get('addCode') || '',
+          url: params.get('addUrl') || '',
+          status: '待投递',
+        },
+      }),
+    })).json();
+    QUEUE = r.queue || [];
+    switchStep(4);
+    toast(`已将「${params.get('addCompany')}」加入待投递队列`);
+    history.replaceState({}, '', '/apply/index.html');
+  }
+  renderQueue();
+  await pollOtps(true);
+}
+
+// ===== Event Wiring =====
+document.querySelectorAll('.step-tab').forEach(b => { b.onclick = () => switchStep(b.dataset.step); });
+document.querySelectorAll('[data-goto]').forEach(b => { b.onclick = () => switchStep(b.dataset.goto); });
+document.querySelectorAll('#smsModePills .mode-pill').forEach(b => { b.onclick = () => selectSmsMode(b.dataset.mode, true); });
+document.querySelectorAll('#provGrid .prov-card').forEach(b => { b.onclick = () => renderEmailGuide(b.dataset.prov); });
+
+document.querySelectorAll('[data-copy-target]').forEach(btn => {
+  btn.onclick = () => {
+    const tgt = document.getElementById(btn.dataset.copyTarget);
+    if (tgt) {
+      navigator.clipboard?.writeText(tgt.textContent.trim());
+      toast('已复制到剪贴板');
+    }
+  };
+});
+
+document.getElementById('btnRefreshEnv').onclick = async () => { await loadStatus(); toast('环境自检已刷新'); };
+document.getElementById('btnSaveProfile').onclick = saveProfile;
+document.getElementById('btnSaveAndNext1').onclick = async () => { await saveProfile(); switchStep(2); };
+document.getElementById('btnAddQa').onclick = () => {
+  const cur = collectProfileFromForm();
+  cur.qaBank.push({ q: '', a: '' });
+  renderQaList(cur.qaBank);
+};
+document.getElementById('btnResetFromResume').onclick = async () => {
+  const r = await (await fetch('/api/autofill/profile', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ resetFromResume: true }),
+  })).json();
+  if (r.ok) {
+    fillProfileForm(r.profile);
+    toast('已从当前简历画布重新同步基本信息');
+  }
+};
+document.getElementById('btnExportProfileJson').onclick = () => {
+  const data = collectProfileFromForm();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'resume-craft-autofill-profile.json';
+  a.click();
+  toast('已导出离线 JSON（可直接导入浏览器插件免 Python 使用）');
+};
+
+document.getElementById('btnTestMacSms').onclick = async () => {
+  const box = document.getElementById('macCheckResult');
+  box.innerHTML = `<div class="callout">正在以只读模式测试 ~/Library/Messages/chat.db…</div>`;
+  const r = await (await fetch('/api/otp/test-sms', { method: 'POST' })).json();
+  if (r.ok) {
+    const recHtml = (r.recent || []).slice(0, 3).map(m =>
+      `<div style="margin-top:4px;font-size:12px;">• [${esc(m.timeStr)}] <strong>${esc(m.brand)}</strong>：${esc(m.body)} ${m.code ? `<span class="tag tag-accent">提取码 ${esc(m.code)}</span>` : ''}</div>`
+    ).join('');
+    box.innerHTML = `<div class="callout ok"><strong>✅ 检测通过！</strong> ${esc(r.check.reason)}${recHtml}</div>`;
+    await loadStatus();
+    await pollOtps(true);
+  } else {
+    box.innerHTML = `<div class="callout warn"><strong>⚠️ 尚未授权或不可读：</strong> ${esc(r.error || (r.check && r.check.reason) || '未知错误')}</div>`;
+  }
+};
+
+document.getElementById('btnRegenToken').onclick = async () => {
+  await fetch('/api/otp/config', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ regenerateToken: true }),
+  });
+  await loadStatus();
+  toast('已重新生成 Webhook Token，请同步更新快捷指令');
+};
+
+document.getElementById('btnSaveAndTestEmail').onclick = async () => {
+  const box = document.getElementById('emailTestResult');
+  const emPayload = {
+    enabled: true,
+    provider: CURRENT_PROV,
+    host: document.getElementById('emHost').value.trim(),
+    port: Number(document.getElementById('emPort').value) || 993,
+    user: document.getElementById('emUser').value.trim(),
+    authCode: document.getElementById('emAuth').value.trim(),
+  };
+  box.innerHTML = `<div class="callout">正在连接 ${esc(emPayload.host)}:993 测试只读拉取（BODY.PEEK）…</div>`;
+  await fetch('/api/otp/config', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: emPayload }),
+  });
+  const r = await (await fetch('/api/otp/test-email', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(emPayload),
+  })).json();
+
+  if (r.ok) {
+    const prevHtml = (r.previews || []).map(p =>
+      `<div style="margin-top:4px;font-size:12px;">• [${esc(p.dateStr)}] ${esc(p.subject)} ${p.code ? `<span class="tag tag-accent">码 ${esc(p.code)}</span>` : ''}</div>`
+    ).join('');
+    box.innerHTML = `<div class="callout ok"><strong>✅ 邮箱只读连通成功！</strong> ${esc(r.message)}${prevHtml}</div>`;
+    document.getElementById('emAuth').value = '';
+    await loadStatus();
+    await pollOtps(true);
+  } else {
+    box.innerHTML = `<div class="callout err"><strong>❌ 连接失败：</strong> ${esc(r.error)}<br /><span>排查建议：${esc(r.hint || '')}</span></div>`;
+  }
+};
+
+document.getElementById('btnScanProgress').onclick = async () => {
+  const box = document.getElementById('progressScanResult');
+  box.innerHTML = `<div class="callout">正在以 BODY.PEEK 只读扫描近 14 天邮件中的测评/笔试/面试通知…</div>`;
+  const r = await (await fetch('/api/otp/scan-progress', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ days: 14 }),
+  })).json();
+  if (!r.ok) {
+    box.innerHTML = `<div class="callout warn">${esc(r.error)}</div>`;
+    return;
+  }
+  if (!r.events || !r.events.length) {
+    box.innerHTML = `<div class="callout">已扫描最近 ${r.scannedCount} 封邮件，近 14 天内暂未发现校招测评/笔试/面试通知。</div>`;
+    return;
+  }
+  box.innerHTML = `
+    <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;">📡 共扫描 ${r.scannedCount} 封，识别出 ${r.matchedCount} 条校招进度通知：</div>
+    <div class="ev-list">
+      ${r.events.map(ev => `
+        <div class="ev-row">
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="tag ${ev.stage === 'Offer' || ev.stage === '面试邀请' ? 'tag-ok' : (ev.stage === '感谢信' ? 'tag-danger' : 'tag-accent')}">${esc(ev.stage)}</span>
+              <strong style="font-size:13px;">${esc(ev.company)}</strong>
+              <span style="font-size:11.5px;color:var(--ink-3);">${esc(ev.dateStr)}</span>
+              ${ev.deadlineHint ? `<span class="tag tag-warn">截止 ${esc(ev.deadlineHint)}</span>` : ''}
+            </div>
+            <div style="font-size:12px;color:var(--ink-2);margin-top:3px;">${esc(ev.subject)}</div>
+          </div>
+          ${ev.actionUrl ? `<a class="btn btn-sm" href="${esc(ev.actionUrl)}" target="_blank" rel="noopener">打开链接 ↗</a>` : ''}
+        </div>
+      `).join('')}
+    </div>
+  `;
+};
+
+document.getElementById('btnAddQueue').onclick = async () => {
+  const company = document.getElementById('qCompany').value.trim();
+  const url = document.getElementById('qUrl').value.trim();
+  if (!company && !url) return toast('请先输入公司名或网申链接');
+  const r = await (await fetch('/api/apply/queue', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'upsert', item: { company: company || '自添网申', url, status: '待投递' } }),
+  })).json();
+  QUEUE = r.queue || [];
+  document.getElementById('qCompany').value = '';
+  document.getElementById('qUrl').value = '';
+  renderQueue();
+  toast('已加入待投递队列');
+};
+
+document.getElementById('btnSimSms').onclick = () => simulateOtp('sms');
+document.getElementById('btnQuickSimSms').onclick = () => simulateOtp('sms');
+document.getElementById('btnSimEmail').onclick = () => simulateOtp('email');
+document.getElementById('btnQuickSimEmail').onclick = () => simulateOtp('email');
+document.getElementById('btnPollNow').onclick = () => pollOtps(false);
+document.getElementById('btnCopyHeroOtp').onclick = () => {
+  if (!HERO_CODE) return toast('暂无可复制的验证码');
+  navigator.clipboard?.writeText(HERO_CODE);
+  toast(`已复制验证码 ${HERO_CODE}`);
+};
+document.getElementById('btnAutoPoll').onclick = () => {
+  const btn = document.getElementById('btnAutoPoll');
+  if (POLL_TIMER) {
+    clearInterval(POLL_TIMER);
+    POLL_TIMER = null;
+    btn.textContent = '⏱ 开启自动刷新';
+    btn.classList.remove('btn-accent-soft');
+  } else {
+    POLL_TIMER = setInterval(() => pollOtps(true), 3000);
+    btn.textContent = '🟢 自动监听中 (3s)';
+    btn.classList.add('btn-accent-soft');
+    pollOtps(true);
+  }
+};
+
+// Built-in instant sandbox preview (so visitors experience autofill even before installing extension!)
+document.getElementById('btnPreviewSandboxFill').onclick = async () => {
+  const p = collectProfileFromForm();
+  const b = p.basics || {};
+  const e = p.education || {};
+  const pairs = [
+    ['sbName', b.name],
+    ['sbGender', b.gender],
+    ['sbPhone', b.phone],
+    ['sbEmail', b.email],
+    ['sbSchool', e.school],
+    ['sbMajor', e.major],
+    ['sbGpa', e.gpa],
+    ['sbCity', b.expectedCities],
+    ['sbAvail', b.availableDate],
+    ['sbIntro', p.selfIntro],
+    ['sbOtp', HERO_CODE || ''],
+  ];
+  let cnt = 0;
+  pairs.forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el && val) {
+      el.value = val;
+      el.style.outline = '2px solid #10b981';
+      el.style.backgroundColor = '#f0fdf4';
+      cnt++;
+    }
+  });
+  toast(`模拟填表完成（已填充 ${cnt} 项）。安装扩展后可在所有真实网申站一键生效！`);
+};
+
+document.getElementById('btnClearSandbox').onclick = () => {
+  document.getElementById('sandboxForm').reset();
+  document.querySelectorAll('#sandboxForm input, #sandboxForm select, #sandboxForm textarea').forEach(el => {
+    el.style.outline = '';
+    el.style.backgroundColor = '';
+  });
+};
+
+initPage();
+</script>
+<script>
+(async function loadVariantMatrix() {
+  const box = document.getElementById("variantMatrixGrid");
+  if (!box) return;
+  try {
+    const r = await (await fetch("/api/variants")).json();
+    const list = r.variants || [];
+    box.innerHTML = list.map(v => `
+      <div style="padding:11px 13px;border-radius:10px;background:var(--bg);border:1px solid #eef0f3;display:flex;flex-direction:column;gap:5px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <strong style="font-size:13px;">${v.name}</strong>
+          <span class="tag tag-accent">${v.badge || v.track}</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--ink-2);line-height:1.5;">${v.headline || ""}</div>
+        <div style="font-size:11px;color:var(--ink-3);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📎 ${v.pdfNamePattern || ""}</div>
+      </div>
+    `).join("");
+  } catch (_) {}
+})();
+</script>
+<script src="/assets/command_palette.js"></script>
+</body>
+</html>
