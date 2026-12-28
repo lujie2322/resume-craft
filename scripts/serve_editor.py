@@ -37,6 +37,18 @@ try:
     import sync_jobs
 except Exception:
     sync_jobs = None
+try:
+    import otp_broker
+except Exception:
+    otp_broker = None
+try:
+    import core_engine
+except Exception:
+    core_engine = None
+try:
+    import career_copilot
+except Exception:
+    career_copilot = None
 
 CHROME_CANDIDATES = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -249,7 +261,7 @@ def ai_filter_jobs(query: str, jobs: list, resume_text: str = "") -> dict:
     return {"ok": True, "mode": "dot-memory-nlu", "summary": summary, "matches": top_scored}
 
 
-def make_handler(data_path: Path):
+def make_handler(data_path: Path, server_port: int = 8765):
     class Handler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=str(ROOT_DIR), **kwargs)
@@ -257,10 +269,35 @@ def make_handler(data_path: Path):
         def log_message(self, fmt, *args):
             pass
 
+        def _cors_origin(self) -> str:
+            origin = self.headers.get("Origin", "")
+            if origin.startswith((
+                "http://127.0.0.1",
+                "http://localhost",
+                "chrome-extension://",
+                "edge-extension://",
+                "moz-extension://",
+            )):
+                return origin
+            return ""
+
+        def _send_cors_headers(self):
+            origin = self._cors_origin()
+            if origin:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-RC-Token")
+
+        def do_OPTIONS(self):
+            self.send_response(204)
+            self._send_cors_headers()
+            self.end_headers()
+
         def _send_json(self, code: int, obj: dict):
             raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             ae = self.headers.get("Accept-Encoding", "")
             self.send_response(code)
+            self._send_cors_headers()
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             if "gzip" in ae and len(raw) > 2048:
@@ -308,6 +345,163 @@ def make_handler(data_path: Path):
                 return
             if parsed.path == "/api/memory":
                 self._send_json(200, load_career_memory())
+                return
+            if parsed.path == "/api/otp/status":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                self._send_json(200, otp_broker.diagnose_environment(port=server_port, resume_path=data_path))
+                return
+            if parsed.path == "/api/otp/config":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                self._send_json(200, otp_broker.load_otp_config(mask_secrets=True))
+                return
+            if parsed.path == "/api/otp/latest":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                qs = urllib.parse.parse_qs(parsed.query)
+                ch = (qs.get("channel") or ["any"])[0]
+                since = float((qs.get("since") or ["0"])[0] or 0)
+                kws = [k.strip() for k in (qs.get("keywords") or [""])[0].split(",") if k.strip()]
+                inc_all = (qs.get("all") or ["0"])[0] == "1"
+                self._send_json(200, otp_broker.get_latest_otps(channel=ch, since_unix=since, keywords=kws or None, include_non_otp=inc_all))
+                return
+            if parsed.path == "/api/jobs/search":
+                if not core_engine:
+                    self._send_json(500, {"error": "core_engine unavailable"})
+                    return
+                qs = urllib.parse.parse_qs(parsed.query)
+                g = lambda k, d="": (qs.get(k) or [d])[0]
+                res = core_engine.search_jobs(
+                    q=g("q"),
+                    city=g("city"),
+                    family=g("family"),
+                    nature=g("nature"),
+                    program=g("program"),
+                    source_group=g("sourceGroup"),
+                    only_code=g("onlyCode") == "1",
+                    only_f500=g("onlyF500") == "1",
+                    only_wlb=g("onlyWlb") == "1",
+                    only_biz=g("onlyBiz") == "1",
+                    dedup=g("dedup") == "1",
+                    sort_by=g("sort", "smart"),
+                    page=int(g("page", "1") or 1),
+                    page_size=int(g("pageSize", "30") or 30),
+                )
+                self._send_json(200, res)
+                return
+            if parsed.path == "/api/pulse":
+                if not core_engine:
+                    self._send_json(500, {"error": "core_engine unavailable"})
+                    return
+                qs = urllib.parse.parse_qs(parsed.query)
+                comp = (qs.get("company") or [""])[0]
+                if comp:
+                    self._send_json(200, core_engine.list_company_pulse(comp))
+                else:
+                    self._send_json(200, {"ok": True, "summaryMap": core_engine.get_pulse_summary_map(), "stageOptions": core_engine.PULSE_STAGES, "tagPresets": core_engine.PULSE_TAG_PRESETS})
+                return
+            if parsed.path == "/api/variants":
+                if not core_engine:
+                    self._send_json(500, {"error": "core_engine unavailable"})
+                    return
+                self._send_json(200, {"ok": True, "variants": core_engine.load_resume_variants()})
+                return
+            if parsed.path == "/api/calendar":
+                if not career_copilot:
+                    self._send_json(500, {"error": "career_copilot unavailable"})
+                    return
+                self._send_json(200, career_copilot.list_calendar_events_with_conflicts())
+                return
+            if parsed.path == "/api/calendar.ics":
+                if not career_copilot:
+                    self.send_error(500)
+                    return
+                ics = career_copilot.build_ics_feed(base_url=f"http://127.0.0.1:{server_port}").encode("utf-8")
+                self.send_response(200)
+                self._send_cors_headers()
+                self.send_header("Content-Type", "text/calendar; charset=utf-8")
+                self.send_header("Content-Disposition", 'attachment; filename="resume-craft-interviews.ics"')
+                self.send_header("Content-Length", str(len(ics)))
+                self.end_headers()
+                self.wfile.write(ics)
+                return
+            if parsed.path == "/api/battlecard":
+                if not career_copilot:
+                    self._send_json(500, {"error": "career_copilot unavailable"})
+                    return
+                qs = urllib.parse.parse_qs(parsed.query)
+                comp = (qs.get("company") or [""])[0]
+                role = (qs.get("role") or [""])[0]
+                vid = (qs.get("variant") or ["auto"])[0]
+                self._send_json(200, career_copilot.build_battlecard(comp, role=role, variant_id=vid, resume_path=data_path))
+                return
+            if parsed.path == "/api/interview/reviews":
+                if not career_copilot:
+                    self._send_json(500, {"error": "career_copilot unavailable"})
+                    return
+                self._send_json(200, {"ok": True, "reviews": career_copilot.list_interview_reviews()})
+                return
+            if parsed.path == "/api/clips":
+                if not core_engine:
+                    self._send_json(500, {"error": "core_engine unavailable"})
+                    return
+                self._send_json(200, {"ok": True, "clips": core_engine.list_web_clips()})
+                return
+            if parsed.path == "/api/analytics/funnel":
+                if not career_copilot:
+                    self._send_json(500, {"error": "career_copilot unavailable"})
+                    return
+                self._send_json(200, career_copilot.get_funnel_analytics())
+                return
+            if parsed.path == "/api/digest/config":
+                if not career_copilot:
+                    self._send_json(500, {"error": "career_copilot unavailable"})
+                    return
+                self._send_json(200, {"ok": True, "config": career_copilot.load_digest_config()})
+                return
+            if parsed.path == "/api/digest/preview":
+                if not career_copilot:
+                    self._send_json(500, {"error": "career_copilot unavailable"})
+                    return
+                self._send_json(200, career_copilot.build_daily_digest())
+                return
+            if parsed.path == "/api/autofill/profile":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                base_prof = otp_broker.load_autofill_profile(data_path)
+                qs = urllib.parse.parse_qs(parsed.query)
+                vid = (qs.get("variant") or [""])[0]
+                ctx = (qs.get("context") or [""])[0]
+                if core_engine and (vid or ctx):
+                    self._send_json(200, core_engine.resolve_variant_profile(base_prof, vid or "auto", ctx))
+                elif core_engine:
+                    self._send_json(200, core_engine.resolve_variant_profile(base_prof, "master", ""))
+                else:
+                    self._send_json(200, base_prof)
+                return
+            if parsed.path == "/api/apply/queue":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                self._send_json(200, {"ok": True, "queue": otp_broker.load_apply_queue()})
+                return
+            if parsed.path == "/api/extension/download":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                zbytes = otp_broker.build_extension_zip_bytes()
+                self.send_response(200)
+                self._send_cors_headers()
+                self.send_header("Content-Type", "application/zip")
+                self.send_header("Content-Disposition", 'attachment; filename="resume-craft-autofill-extension.zip"')
+                self.send_header("Content-Length", str(len(zbytes)))
+                self.end_headers()
+                self.wfile.write(zbytes)
                 return
             if parsed.path in ("/", ""):
                 idx = ROOT_DIR / "index.html"
@@ -372,6 +566,8 @@ def make_handler(data_path: Path):
                     self._send_json(500, {"error": "sync_jobs unavailable"})
                     return
                 res = sync_jobs.run_sync()
+                if core_engine:
+                    res["ftsIndex"] = core_engine.rebuild_jobs_index(force=True)
                 self._send_json(200, res)
                 return
             if parsed.path == "/api/webhook/jobs":
@@ -405,6 +601,8 @@ def make_handler(data_path: Path):
                 db["totalCount"] = len(merged)
                 db["bizFitCount"] = sum(1 for j in merged if j.get("bizFit"))
                 sync_jobs.save_json(sync_jobs.JOBS_DB_PATH, db)
+                if core_engine:
+                    core_engine.rebuild_jobs_index(force=True)
                 self._send_json(200, {"ok": True, "added": added, "updated": updated, "total": len(merged)})
                 return
             if parsed.path == "/api/jobs/import-file":
@@ -440,6 +638,8 @@ def make_handler(data_path: Path):
                     db["totalCount"] = len(merged)
                     db["bizFitCount"] = sum(1 for j in merged if j.get("bizFit"))
                     sync_jobs.save_json(sync_jobs.JOBS_DB_PATH, db)
+                    if core_engine:
+                        core_engine.rebuild_jobs_index(force=True)
                     self._send_json(200, {
                         "ok": True, "added": added, "updated": updated, "wikiAdded": wiki_added,
                         "total": len(merged), "summary": summary,
@@ -485,6 +685,305 @@ def make_handler(data_path: Path):
                 except Exception as exc:
                     self._send_json(502, {"error": str(exc)})
                 return
+            if parsed.path == "/api/otp/config":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                try:
+                    patch = json.loads(body.decode("utf-8") or "{}")
+                    updated = otp_broker.save_otp_config(patch)
+                    self._send_json(200, {"ok": True, "config": updated})
+                except Exception as exc:
+                    self._send_json(400, {"error": f"保存配置失败: {exc}"})
+                return
+            if parsed.path == "/api/otp/test-sms":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                chk = otp_broker.check_mac_chatdb_access()
+                recent, err = otp_broker.read_recent_mac_sms(limit=5) if chk.get("ok") else ([], chk.get("reason"))
+                self._send_json(200, {"ok": bool(chk.get("ok")), "check": chk, "recent": recent, "error": err})
+                return
+            if parsed.path == "/api/otp/test-email":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                try:
+                    req_body = json.loads(body.decode("utf-8") or "{}")
+                    self._send_json(200, otp_broker.test_email_connection(override=req_body))
+                except Exception as exc:
+                    self._send_json(400, {"ok": False, "error": str(exc)})
+                return
+            if parsed.path == "/api/otp/test-webhook":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                cfg = otp_broker.load_otp_config(mask_secrets=False)
+                req_body = json.loads(body.decode("utf-8") or "{}") if body else {}
+                ch = req_body.get("channel") or "sms"
+                code = str(req_body.get("code") or f"{int(time.time()) % 900000 + 100000}")
+                sample = (
+                    f"【Resume-Craft 模拟测试】您的校园招聘登录验证码是 {code}，5分钟内有效，请勿泄露。"
+                    if ch == "sms"
+                    else f"您的 2027 校招网申邮箱验证码为：{code}（10 分钟内有效）。"
+                )
+                res = otp_broker.ingest_webhook_otp(
+                    {"body": sample, "channel": ch, "source": "local_simulator", "subject": "校招登录验证码" if ch == "email" else ""},
+                    header_token=cfg.get("webhookToken", ""),
+                )
+                self._send_json(200, res)
+                return
+            if parsed.path == "/api/otp/webhook":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                try:
+                    ct = (self.headers.get("Content-Type") or "").lower()
+                    raw_txt = body.decode("utf-8", errors="replace").strip()
+                    if "application/x-www-form-urlencoded" in ct:
+                        parsed_form = urllib.parse.parse_qs(raw_txt)
+                        payload = {k: v[0] for k, v in parsed_form.items() if v}
+                    elif raw_txt.startswith("{"):
+                        payload = json.loads(raw_txt)
+                    else:
+                        payload = {"body": raw_txt}
+                    qs = urllib.parse.parse_qs(parsed.query)
+                    q_tok = (qs.get("token") or [""])[0]
+                    h_tok = (self.headers.get("X-RC-Token") or self.headers.get("Authorization") or "").replace("Bearer ", "").strip()
+                    res = otp_broker.ingest_webhook_otp(payload, header_token=h_tok, query_token=q_tok)
+                    self._send_json(res.get("status", 200), res)
+                except Exception as exc:
+                    self._send_json(400, {"ok": False, "error": f"Webhook 解析失败: {exc}"})
+                return
+            if parsed.path == "/api/otp/wait":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}") if body else {}
+                res = otp_broker.wait_for_otp(
+                    channel=req_body.get("channel") or "any",
+                    since_unix=req_body.get("since"),
+                    keywords=req_body.get("keywords"),
+                    timeout=int(req_body.get("timeout") or 45),
+                    consume=bool(req_body.get("consume", True)),
+                )
+                self._send_json(200, res)
+                return
+            if parsed.path == "/api/otp/scan-progress":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}") if body else {}
+                days = int(req_body.get("days") or 14)
+                res = otp_broker.scan_job_progress_emails(days=days)
+                if res.get("ok") and career_copilot and res.get("events"):
+                    res["calendarSynced"] = career_copilot.ingest_email_events_to_calendar(res["events"])
+                self._send_json(200, res)
+                return
+            if parsed.path == "/api/jobs/reindex":
+                if not core_engine:
+                    self._send_json(500, {"error": "core_engine unavailable"})
+                    return
+                self._send_json(200, core_engine.rebuild_jobs_index(force=True))
+                return
+            if parsed.path == "/api/jobs/check-links":
+                if not core_engine:
+                    self._send_json(500, {"error": "core_engine unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}") if body else {}
+                self._send_json(200, core_engine.check_dead_links(limit=int(req_body.get("limit") or 20)))
+                return
+            if parsed.path == "/api/pulse":
+                if not core_engine:
+                    self._send_json(500, {"error": "core_engine unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                self._send_json(
+                    200,
+                    core_engine.record_crowd_pulse(
+                        company=req_body.get("company") or "",
+                        stage=req_body.get("stage") or "已投递",
+                        tags=req_body.get("tags") or [],
+                        note=req_body.get("note") or "",
+                        job_id=req_body.get("jobId") or "",
+                    ),
+                )
+                return
+            if parsed.path == "/api/variants":
+                if not core_engine:
+                    self._send_json(500, {"error": "core_engine unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                variants = req_body.get("variants") if isinstance(req_body, dict) else req_body
+                if isinstance(variants, list) and variants:
+                    saved = core_engine.save_resume_variants(variants)
+                    self._send_json(200, {"ok": True, "variants": saved})
+                else:
+                    self._send_json(400, {"ok": False, "error": "variants 必须为非空数组"})
+                return
+            if parsed.path == "/api/autofill/answer":
+                if not (career_copilot and otp_broker):
+                    self._send_json(500, {"error": "copilot unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                base_prof = otp_broker.load_autofill_profile(data_path)
+                res = career_copilot.answer_open_question(
+                    question=req_body.get("question") or "",
+                    company=req_body.get("company") or "",
+                    role=req_body.get("role") or "",
+                    base_profile=base_prof,
+                    save_to_bank=bool(req_body.get("saveToBank", True)),
+                )
+                self._send_json(200, res)
+                return
+            if parsed.path == "/api/boss/score":
+                if not (career_copilot and otp_broker):
+                    self._send_json(500, {"error": "copilot unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                base_prof = otp_broker.load_autofill_profile(data_path)
+                if isinstance(req_body.get("jobs"), list):
+                    scored = [career_copilot.score_boss_job(j, base_prof) for j in req_body["jobs"][:40]]
+                    self._send_json(200, {"ok": True, "results": scored})
+                else:
+                    self._send_json(200, career_copilot.score_boss_job(req_body, base_prof))
+                return
+            if parsed.path == "/api/boss/greeting":
+                if not (career_copilot and otp_broker):
+                    self._send_json(500, {"error": "copilot unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                base_prof = otp_broker.load_autofill_profile(data_path)
+                res = career_copilot.generate_boss_greeting(
+                    job=req_body.get("job") or req_body,
+                    base_profile=base_prof,
+                    variant_id=req_body.get("variantId") or "auto",
+                    style=req_body.get("style") or "direct",
+                )
+                self._send_json(200, res)
+                return
+            if parsed.path == "/api/boss/log":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                item = {
+                    "company": req_body.get("company") or "BOSS岗位",
+                    "roles": req_body.get("title") or req_body.get("roles") or "",
+                    "url": req_body.get("url") or "",
+                    "city": req_body.get("city") or "",
+                    "salary": req_body.get("salary") or "",
+                    "hrName": req_body.get("hrName") or "",
+                    "variantId": req_body.get("variantId") or "auto",
+                    "variantName": req_body.get("variantName") or "",
+                    "greeting": req_body.get("greeting") or "",
+                    "source": req_body.get("source") or "BOSS直聘",
+                    "status": req_body.get("status") or "已投递",
+                }
+                q = otp_broker.upsert_apply_queue(item)
+                if core_engine and item["company"]:
+                    core_engine.record_crowd_pulse(item["company"], "已投递", tags=["BOSS直联"], note=item["roles"][:60])
+                self._send_json(200, {"ok": True, "queue": q})
+                return
+            if parsed.path == "/api/calendar":
+                if not career_copilot:
+                    self._send_json(500, {"error": "career_copilot unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                if req_body.get("action") == "delete" and req_body.get("id"):
+                    career_copilot.delete_calendar_event(str(req_body["id"]))
+                else:
+                    career_copilot.upsert_calendar_event(req_body.get("event") or req_body)
+                self._send_json(200, career_copilot.list_calendar_events_with_conflicts())
+                return
+            if parsed.path == "/api/roast":
+                if not career_copilot:
+                    self._send_json(500, {"error": "career_copilot unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                txt = req_body.get("text") or ""
+                if not txt and req_body.get("useActiveResume") and otp_broker:
+                    prof = otp_broker.load_autofill_profile(data_path)
+                    parts = [
+                        (prof.get("basics") or {}).get("name", ""),
+                        f"{(prof.get('education') or {}).get('school','')} {(prof.get('education') or {}).get('major','')}",
+                        prof.get("selfIntro", ""),
+                        prof.get("skills", ""),
+                    ]
+                    for e in (prof.get("experiences") or []) + (prof.get("projects") or []):
+                        parts.append(f"{e.get('org','')} {e.get('role','')}\n{e.get('description','')}")
+                    txt = "\n".join(p for p in parts if p)
+                self._send_json(200, career_copilot.roast_resume(txt, target_track=req_body.get("track") or "运营/内容"))
+                return
+            if parsed.path == "/api/interview/review":
+                if not career_copilot:
+                    self._send_json(500, {"error": "career_copilot unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                res = career_copilot.analyze_interview_review(
+                    company=req_body.get("company") or "",
+                    role=req_body.get("role") or "",
+                    round_name=req_body.get("round") or "一面",
+                    transcript=req_body.get("transcript") or "",
+                    audio_b64=req_body.get("audioBase64") or "",
+                    audio_ext=req_body.get("audioExt") or ".m4a",
+                    save_to_wiki=bool(req_body.get("saveToWiki", False)),
+                )
+                self._send_json(200, res)
+                return
+            if parsed.path == "/api/clip":
+                if not core_engine:
+                    self._send_json(500, {"error": "core_engine unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                res = core_engine.ingest_web_clip(
+                    title=req_body.get("title") or "",
+                    url=req_body.get("url") or "",
+                    content=req_body.get("content") or "",
+                    kind=req_body.get("kind") or "auto",
+                    company=req_body.get("company") or "",
+                )
+                self._send_json(200, res)
+                return
+            if parsed.path == "/api/digest/config":
+                if not career_copilot:
+                    self._send_json(500, {"error": "career_copilot unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                self._send_json(200, {"ok": True, "config": career_copilot.save_digest_config(req_body)})
+                return
+            if parsed.path == "/api/digest/send":
+                if not career_copilot:
+                    self._send_json(500, {"error": "career_copilot unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}") if body else {}
+                self._send_json(200, career_copilot.send_daily_digest(override_cfg=req_body or None))
+                return
+            if parsed.path == "/api/autofill/profile":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                if req_body.get("resetFromResume"):
+                    prof = otp_broker.build_profile_from_resume(data_path)
+                    otp_broker.save_autofill_profile(prof)
+                    self._send_json(200, {"ok": True, "profile": prof})
+                    return
+                prof = otp_broker.save_autofill_profile(req_body)
+                self._send_json(200, {"ok": True, "profile": prof})
+                return
+            if parsed.path == "/api/apply/queue":
+                if not otp_broker:
+                    self._send_json(500, {"error": "otp_broker unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                act = req_body.get("action") or "upsert"
+                if act == "remove" and req_body.get("id"):
+                    q = otp_broker.remove_from_apply_queue(str(req_body["id"]))
+                else:
+                    q = otp_broker.upsert_apply_queue(req_body.get("item") or req_body)
+                self._send_json(200, {"ok": True, "queue": q})
+                return
             self.send_error(404)
 
     return Handler
@@ -495,6 +994,7 @@ def main():
     ap.add_argument("--data", required=True, help="Path to resume.json or studio project json")
     ap.add_argument("--template", default="", help="Template override (classic-bw|tech-blue|executive-navy|academic|ppt-cover|xhs-card)")
     ap.add_argument("--port", type=int, default=0, help="Port for local server (0 = auto)")
+    ap.add_argument("--host", default="127.0.0.1", help="Bind host (use 0.0.0.0 to accept iPhone/Android LAN webhooks)")
     ap.add_argument("--serve", action="store_true", help="Launch interactive Studio in browser")
     ap.add_argument("--no-open", action="store_true", help="Do not auto-open system browser when --serve is set")
     ap.add_argument("--export-pdf", default="", help="Output path for pure vector PDF")
@@ -511,9 +1011,13 @@ def main():
 
     port = args.port if args.port else (8765 if args.serve else 0)
     http.server.ThreadingHTTPServer.allow_reuse_address = True
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), make_handler(data_path))
+    httpd = http.server.ThreadingHTTPServer((args.host, port), make_handler(data_path, port or 8765))
     actual_port = httpd.server_address[1]
+    if port == 0:
+        httpd.RequestHandlerClass = make_handler(data_path, actual_port)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    if core_engine:
+        threading.Thread(target=core_engine.ensure_index, daemon=True).start()
 
     qs = {"data": "/api/resume"}
     if args.template:
@@ -579,8 +1083,11 @@ def main():
             print(f"✅ Exported Studio UI screenshot (1440x900) -> {ui_out} ({ui_out.stat().st_size // 1024} KB)")
 
     if args.serve:
-        url = f"http://127.0.0.1:{actual_port}/editor/index.html?{urllib.parse.urlencode(qs)}"
+        url = f"http://127.0.0.1:{actual_port}/"
         print(f"🚀 Resume-Craft Studio running at: {url}", flush=True)
+        if args.host == "0.0.0.0" and otp_broker:
+            lan = otp_broker.get_local_lan_ip()
+            print(f"📱 LAN Webhook endpoint (for iPhone/Android): http://{lan}:{actual_port}/api/otp/webhook", flush=True)
         print(f"   Linked file: {data_path} (Ctrl+C to stop)", flush=True)
         if not args.no_open:
             webbrowser.open(url)

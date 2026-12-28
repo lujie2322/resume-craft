@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>投递大厅 · 2027 校招与实习雷达 · Resume-Craft</title>
+<link rel="manifest" href="/manifest.webmanifest" />
 <link rel="stylesheet" href="/assets/theme.css" />
 <style>
   body {
@@ -1217,8 +1218,11 @@
       <div class="rc-nav-links">
         <a class="rc-nav-link" href="/">首页</a>
         <a class="rc-nav-link active" href="/jobs/index.html">投递大厅</a>
+        <a class="rc-nav-link" href="/radar/index.html">实战指挥舱</a>
+        <a class="rc-nav-link" href="/roast/index.html">简历照妖镜</a>
         <a class="rc-nav-link" href="/wiki/index.html">校招资料库</a>
         <a class="rc-nav-link" href="/editor/index.html">简历画布</a>
+        <a class="rc-nav-link" href="/apply/index.html">自动投递</a>
         <a class="rc-nav-link" href="/sync/index.html">同步与记忆</a>
       </div>
       <div class="rc-nav-right">
@@ -2721,8 +2725,10 @@ function renderDetail() {
       </div>
       <div class="d-cta-row">
         <a class="btn btn-primary" href="${esc(job.url || '#')}" target="_blank" rel="noopener">前往官方网申 ↗</a>
+        <a class="btn btn-accent-soft" href="/apply/index.html?addId=${encodeURIComponent(job.id)}&addCompany=${encodeURIComponent(job.company || '')}&addRoles=${encodeURIComponent((job.rolesDisplay || job.roles || '').slice(0, 60))}&addCode=${encodeURIComponent(job.code || '')}&addUrl=${encodeURIComponent(job.url || '')}">⚡ 加入自动投递</a>
+        <a class="btn" href="/radar/index.html?battlecard=${encodeURIComponent(job.companyDisplay || job.company || '')}">🛡️ 战前作战卡</a>
         ${job.announcementUrl ? `<a class="btn" href="${esc(job.announcementUrl)}" target="_blank" rel="noopener">官方公告 ↗</a>` : ''}
-        <a class="btn btn-accent-soft" href="/editor/index.html?openAI=1&jd=${encodeURIComponent(job.bestJdId || '')}">AI 改简历</a>
+        <a class="btn" href="/editor/index.html?openAI=1&jd=${encodeURIComponent(job.bestJdId || '')}">AI 改简历</a>
       </div>
     </div>
 
@@ -2753,10 +2759,20 @@ function renderDetail() {
     b.onclick = () => {
       TRACKER[job.id] = b.dataset.st;
       localStorage.setItem('rc_job_tracker_v2', JSON.stringify(TRACKER));
+      const compName = job.companyDisplay || job.company || '';
+      const pulseMap = { '已投递': '已投递', '笔试中': '收到测评', '面试中': '约一面', 'Offer': '已OC/Offer', '已结束': '感谢信' };
+      fetch('/api/pulse', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ company: compName, stage: pulseMap[b.dataset.st] || '已投递', jobId: job.id }),
+      }).catch(() => {});
+      fetch('/api/apply/queue', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'upsert', item: { id: job.id, company: compName, roles: (job.rolesDisplay || job.roles || '').slice(0, 60), url: job.url || '', code: job.code || '', status: b.dataset.st } }),
+      }).catch(() => {});
       updateGlobalCounters();
       renderFeed();
       renderDetail();
-      toast(`已更新进度：${job.companyDisplay || job.company} → ${b.dataset.st}`);
+      toast(`已更新进度并同步战报：${compName} → ${b.dataset.st}`);
     };
   });
   const btnLike = document.getElementById('btnLikeMem');
@@ -3040,5 +3056,6 @@ async function boot() {
 }
 boot();
 </script>
+<script src="/assets/command_palette.js"></script>
 </body>
 </html>

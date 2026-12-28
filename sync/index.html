@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>同步与求职记忆 · Resume-Craft</title>
+<link rel="manifest" href="/manifest.webmanifest" />
 <link rel="stylesheet" href="/assets/theme.css" />
 <style>
   .sync-page {
@@ -131,8 +132,11 @@
       <div class="rc-nav-links">
         <a class="rc-nav-link" href="/">首页</a>
         <a class="rc-nav-link" href="/jobs/index.html">投递大厅</a>
+        <a class="rc-nav-link" href="/radar/index.html">实战指挥舱</a>
+        <a class="rc-nav-link" href="/roast/index.html">简历照妖镜</a>
         <a class="rc-nav-link" href="/wiki/index.html">校招资料库</a>
         <a class="rc-nav-link" href="/editor/index.html">简历画布</a>
+        <a class="rc-nav-link" href="/apply/index.html">自动投递</a>
         <a class="rc-nav-link active" href="/sync/index.html">同步与记忆</a>
       </div>
       <div class="rc-nav-right">
@@ -154,7 +158,11 @@
           <h2>1. 一键全自动 Python 多源同步</h2>
           <p id="lastSyncInfo">上次同步：正在读取…</p>
         </div>
-        <button class="btn btn-primary" id="btnRunSync">🔄 立即执行全量同步</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" id="btnReindexFts">⚡ 重建 FTS5 & 去重</button>
+          <button class="btn" id="btnCheckLinks">🩺 抽检死链</button>
+          <button class="btn btn-primary" id="btnRunSync">🔄 立即执行全量同步</button>
+        </div>
       </div>
 
       <div class="stat-row num">
@@ -294,7 +302,7 @@
       <div style="padding-top:14px;border-top:1px solid #f1f3f5;display:flex;flex-direction:column;gap:8px;">
         <div style="font-size:13px;font-weight:600;">开启本机 macOS 每日 09:00 自动定时同步（一键脚本）：</div>
         <div class="cmd-bar">
-          <code id="cronCmd">bash "/Users/jie/Desktop/简历/resume-craft/scripts/install_daily_sync_mac.sh"</code>
+          <code id="cronCmd">bash scripts/install_daily_sync_mac.sh</code>
           <button class="btn btn-sm" id="btnCopyCron">复制命令</button>
         </div>
       </div>
@@ -469,7 +477,19 @@ document.getElementById('btnCopyCron').onclick = () => {
   toast('已复制定时任务安装命令');
 };
 
+document.getElementById('btnReindexFts').onclick = async () => {
+  toast('正在重建 SQLite FTS5 索引与多源公司去重…');
+  const r = await (await fetch('/api/jobs/reindex', { method: 'POST' })).json();
+  toast(r.ok ? `✅ 索引重建完成：${r.count} 条去重聚合为 ${r.dedupCount} 家（合并 ${r.duplicatesMerged} 条重复，耗时 ${r.elapsedMs}ms）` : '重建失败');
+};
+document.getElementById('btnCheckLinks').onclick = async () => {
+  toast('正在并发巡检 15 个热门官方直投链接…');
+  const r = await (await fetch('/api/jobs/check-links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit: 15 }) })).json();
+  toast(r.ok ? `🩺 巡检完成：已测 ${r.checked} 个，发现 ${r.deadCount} 个失效/异常链接` : '巡检失败');
+};
+
 loadAll();
 </script>
+<script src="/assets/command_palette.js"></script>
 </body>
 </html>
