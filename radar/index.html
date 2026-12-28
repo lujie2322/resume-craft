@@ -94,6 +94,7 @@
         <a class="rc-nav-link" href="/jobs/index.html">投递大厅</a>
         <a class="rc-nav-link active" href="/radar/index.html">实战指挥舱</a>
         <a class="rc-nav-link" href="/roast/index.html">简历照妖镜</a>
+        <a class="rc-nav-link" href="/offer/index.html">Offer 比选</a>
         <a class="rc-nav-link" href="/wiki/index.html">校招资料库</a>
         <a class="rc-nav-link" href="/editor/index.html">简历画布</a>
         <a class="rc-nav-link" href="/apply/index.html">自动投递</a>
@@ -122,6 +123,7 @@
       <button class="r-tab" data-tab="calendar">🗓️ 笔面试日历 & 冲突预警</button>
       <button class="r-tab" data-tab="sankey">📊 秋招 Sankey 战报图</button>
       <button class="r-tab" data-tab="review">🎙️ 面试录音/逐字稿复盘</button>
+      <button class="r-tab" data-tab="mock">🤖 语音模拟面试 × 群面防挂</button>
       <button class="r-tab" data-tab="digest">🌅 每日晨报 × BOSS 排雷台</button>
     </div>
 
@@ -309,6 +311,84 @@
           <div style="border-top:1px solid var(--border);padding-top:12px;">
             <div class="panel-head" style="margin-bottom:8px;"><h2 style="font-size:14px;">📎 最近全网网页剪藏</h2><small id="clipCnt">0 条</small></div>
             <div id="clipList" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: AI Voice Mock Interview + Leaderless Group Discussion Timer & Personality Test Survival Kit -->
+    <section class="pane" id="pane-mock">
+      <div class="grid-2">
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>🤖 盯简历 5 层压力模拟面试官</h2>
+            <span class="tag tag-accent">原生免费语音读写 · STAR 评分</span>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>模拟面试公司</label><input class="input" id="mkComp" value="字节跳动" /></div>
+            <div class="field"><label>目标岗位</label><input class="input" id="mkRole" value="内容运营 / 商业化" /></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-primary btn-sm" id="btnStartMock">🚀 基于我简历生成 5 层深挖题</button>
+            <label style="font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="chkSpeakQ" checked /> 面试官语音读题
+            </label>
+          </div>
+          <div id="mkQuestionBox" class="bc-item" style="background:var(--accent-soft);border-color:var(--accent-border);">
+            <strong>点击上方按钮开始压力模拟面试</strong>
+            <div style="font-size:12px;color:var(--ink-2);">将自动抓取你的第一段核心经历，从「破冰 → 数据防造假 → 压力反事实 → 30天业务实战 → 反问」连续追问 5 轮。</div>
+          </div>
+          <div class="field">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label>你的回答（支持打字或直接点右侧语音口述）</label>
+              <button type="button" class="btn btn-sm btn-accent-soft" id="btnVoiceRec">🎙️ 开始语音口述</button>
+            </div>
+            <textarea class="textarea" id="mkAnswer" rows="5" placeholder="按 STAR 法则回答：当时背景 → 目标指标 → 你做的 2~3 个动作 → 量化结果…"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm" id="btnMkPrev">← 上一题</button>
+              <button class="btn btn-sm" id="btnMkNext">下一题 →</button>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btnEvalMock">⚡ 提交本题并生成 STAR 评分 + 追问</button>
+          </div>
+          <div id="mkEvalBox"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>⏱️ 群面（无领导小组）计时器 & 性格测试防挂卡</h2>
+            <span class="tag tag-ok">商科 / 管培 / 央国企高频</span>
+          </div>
+
+          <div class="bc-item" style="background:#0f172a;color:#fff;align-items:center;text-align:center;padding:18px;">
+            <div style="font-size:12px;color:#94a3b8;" id="gdPhaseLbl">无领导小组讨论 · 倒计时器</div>
+            <div style="font-family:var(--mono);font-size:40px;font-weight:800;letter-spacing:0.08em;color:#38bdf8;" id="gdTimerDisp">15:00</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px;">
+              <button class="btn btn-sm" data-gd-sec="180" data-gd-lbl="读题审题 (3分钟)">读题 3m</button>
+              <button class="btn btn-sm" data-gd-sec="60" data-gd-lbl="个人破冰陈述 (1分钟)">陈述 1m</button>
+              <button class="btn btn-sm" data-gd-sec="900" data-gd-lbl="自由讨论阶段 (15分钟)">讨论 15m</button>
+              <button class="btn btn-sm" data-gd-sec="180" data-gd-lbl="最终总结陈词 (3分钟)">总结 3m</button>
+              <button class="btn btn-accent btn-sm" id="btnGdToggle">▶ 开始</button>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:13px;font-weight:700;margin-bottom:6px;">🎭 群面 4 大高分角色实战救场句式：</div>
+            <div class="bc-item"><strong>1. Leader / 框架手（最易脱颖而出）</strong><div style="font-size:12px;color:var(--ink-2);">“为保证我们在 15 分钟内收敛，建议把讨论拆成 3 步：前 3 分钟定评估标准（ROI/落地性/风险），中间 8 分钟投票排序，最后 4 分钟补齐反方风险与执行细则，大家同意吗？”</div></div>
+            <div class="bc-item" style="margin-top:6px;"><strong>2. Timer / 控场救火（稳健零风险）</strong><div style="font-size:12px;color:var(--ink-2);">“提醒一下目前还剩 5 分钟，我们在 A/B 两项上已达成共识，建议先把这两项锁定，集中 3 分钟解决争议最大的第三项。”</div></div>
+            <div class="bc-item" style="margin-top:6px;"><strong>3. Reporter / 总结者（压轴加分）</strong><div style="font-size:12px;color:var(--ink-2);">“结论先行：我们小组最终方案是 XXX；推导逻辑分 3 层；同时针对刚才 3 号同学提出的落地风险，我们也制定了对应预案。”</div></div>
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:12px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:6px;">🛡️ 北森 / SHL 大厂性格测评 5 大防挂红线：</div>
+            <div class="bc-item" style="font-size:12px;color:var(--ink-2);line-height:1.7;">
+              <div>① <strong>严防“前后不一致”测谎题</strong>：同一维度会换 3 种问法反复出现，选定“稳健进取型团队协作者”人设贯穿始终，绝不前后打架；</div>
+              <div>② <strong>慎选极端“非常同意/非常不同意”</strong>：除诚实守信、遵守底线题外，过度装完美会触发“社会期许作伪预警”；</div>
+              <div>③ <strong>情绪稳定 & 抗压必须正向</strong>：“面对突发变动容易焦虑/逃避冲突”一票否决；</div>
+              <div>④ <strong>绝不表现“独狼排斥协作”</strong>：校招最怕不服从安排、拒绝团队共创；</div>
+              <div>⑤ <strong>保持合理作答节奏</strong>：每题 4~8 秒，切忌 1 秒连点被系统判“随机敷衍作答”。</div>
+            </div>
           </div>
         </div>
       </div>
@@ -769,6 +849,167 @@ async function loadClips() {
   loadQuickBattleChips();
   loadBattlecard();
 })();
+
+// ===== TAB 6: AI Voice Mock Interview & Group Discussion Timer =====
+let MOCK_QS = [];
+let MOCK_IDX = 0;
+let VOICE_REC = null;
+let VOICE_ON = false;
+
+function speakText(txt) {
+  if (!document.getElementById("chkSpeakQ").checked || !window.speechSynthesis) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = "zh-CN";
+    u.rate = 1.05;
+    window.speechSynthesis.speak(u);
+  } catch (_) {}
+}
+
+function renderMockQuestion() {
+  const box = document.getElementById("mkQuestionBox");
+  if (!MOCK_QS.length) return;
+  const q = MOCK_QS[MOCK_IDX];
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <span class="tag tag-accent">${esc(q.layer)}</span>
+      <span style="font-size:12px;color:var(--ink-3);">第 ${MOCK_IDX + 1} / ${MOCK_QS.length} 题</span>
+    </div>
+    <div style="font-size:14.5px;font-weight:700;color:var(--ink-1);line-height:1.6;">${esc(q.question)}</div>
+    <div class="bc-hint">💡 高分作答骨架：${esc(q.drillHint)}</div>
+    <div class="bc-trap">⚠️ 面试官雷区：${esc(q.trap)}</div>
+  `;
+  speakText(q.question);
+}
+
+document.getElementById("btnStartMock").onclick = async () => {
+  const r = await (await fetch("/api/mock-interview/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      company: document.getElementById("mkComp").value.trim(),
+      role: document.getElementById("mkRole").value.trim(),
+    }),
+  })).json();
+  if (r.ok && r.questions) {
+    MOCK_QS = r.questions;
+    MOCK_IDX = 0;
+    document.getElementById("mkAnswer").value = "";
+    document.getElementById("mkEvalBox").innerHTML = "";
+    renderMockQuestion();
+    toast(`已锁定核心经历「${r.anchorExp}」，开始 5 层深挖模拟面试`);
+  }
+};
+
+document.getElementById("btnMkPrev").onclick = () => {
+  if (!MOCK_QS.length) return;
+  MOCK_IDX = Math.max(0, MOCK_IDX - 1);
+  renderMockQuestion();
+};
+document.getElementById("btnMkNext").onclick = () => {
+  if (!MOCK_QS.length) return;
+  MOCK_IDX = Math.min(MOCK_QS.length - 1, MOCK_IDX + 1);
+  document.getElementById("mkAnswer").value = "";
+  document.getElementById("mkEvalBox").innerHTML = "";
+  renderMockQuestion();
+};
+
+document.getElementById("btnEvalMock").onclick = async () => {
+  const q = MOCK_QS[MOCK_IDX] || { question: "请介绍一段核心经历", layer: "通用" };
+  const ans = document.getElementById("mkAnswer").value.trim();
+  const r = await (await fetch("/api/mock-interview/evaluate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question: q.question, answer: ans, layer: q.layer }),
+  })).json();
+  if (!r.ok) return;
+  const st = r.star || {};
+  document.getElementById("mkEvalBox").innerHTML = `
+    <div class="bc-item" style="background:var(--ok-soft);border-color:var(--ok-border);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>本题得分：${r.score} 分 · ${esc(r.grade)}</strong>
+        <div style="display:flex;gap:4px;">
+          ${["S", "T", "A", "R"].map(k => `<span class="tag ${st[k] ? "tag-ok" : "tag-warn"}">${k} ${st[k] ? "✓" : "缺"}</span>`).join("")}
+        </div>
+      </div>
+      ${(r.feedback || []).map(f => `<div style="font-size:12.5px;color:#065f46;">• ${esc(f)}</div>`).join("")}
+      <div class="bc-trap" style="margin-top:4px;">🔥 面试官顺势追问：${esc(r.followUp)}</div>
+    </div>
+  `;
+  speakText(r.followUp || "");
+};
+
+document.getElementById("btnVoiceRec").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return toast("当前浏览器不支持原生语音识别（推荐使用最新版 Chrome / Edge）");
+  const btn = document.getElementById("btnVoiceRec");
+  if (VOICE_ON && VOICE_REC) {
+    VOICE_REC.stop();
+    VOICE_ON = false;
+    btn.textContent = "🎙️ 开始语音口述";
+    return;
+  }
+  VOICE_REC = new SR();
+  VOICE_REC.lang = "zh-CN";
+  VOICE_REC.continuous = true;
+  VOICE_REC.interimResults = true;
+  const ta = document.getElementById("mkAnswer");
+  const baseTxt = ta.value;
+  VOICE_REC.onresult = (ev) => {
+    let chunk = "";
+    for (let i = 0; i < ev.results.length; i++) chunk += ev.results[i][0].transcript;
+    ta.value = (baseTxt ? baseTxt + " " : "") + chunk;
+  };
+  VOICE_REC.onend = () => {
+    VOICE_ON = false;
+    btn.textContent = "🎙️ 开始语音口述";
+  };
+  VOICE_REC.start();
+  VOICE_ON = true;
+  btn.textContent = "⏹ 停止录音";
+  toast("正在收音，请直接开口作答…");
+};
+
+// Group Discussion Timer
+let gdSec = 900;
+let gdHandle = null;
+function fmtTimer(s) {
+  const m = String(Math.floor(s / 60)).padStart(2, "0");
+  const sec = String(s % 60).padStart(2, "0");
+  return `${m}:${sec}`;
+}
+document.querySelectorAll("[data-gd-sec]").forEach(b => {
+  b.onclick = () => {
+    clearInterval(gdHandle);
+    gdHandle = null;
+    gdSec = Number(b.dataset.gdSec);
+    document.getElementById("gdPhaseLbl").textContent = b.dataset.gdLbl;
+    document.getElementById("gdTimerDisp").textContent = fmtTimer(gdSec);
+    document.getElementById("btnGdToggle").textContent = "▶ 开始";
+  };
+});
+document.getElementById("btnGdToggle").onclick = () => {
+  const btn = document.getElementById("btnGdToggle");
+  if (gdHandle) {
+    clearInterval(gdHandle);
+    gdHandle = null;
+    btn.textContent = "▶ 继续";
+    return;
+  }
+  btn.textContent = "⏸ 暂停";
+  gdHandle = setInterval(() => {
+    if (gdSec <= 0) {
+      clearInterval(gdHandle);
+      gdHandle = null;
+      btn.textContent = "▶ 重置";
+      toast("⏰ 当前群面阶段时间到！");
+      return;
+    }
+    gdSec--;
+    document.getElementById("gdTimerDisp").textContent = fmtTimer(gdSec);
+  }, 1000);
+};
 </script>
 </body>
 </html>

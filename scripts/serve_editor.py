@@ -49,6 +49,10 @@ try:
     import career_copilot
 except Exception:
     career_copilot = None
+try:
+    import smart_ingest
+except Exception:
+    smart_ingest = None
 
 CHROME_CANDIDATES = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -983,6 +987,73 @@ def make_handler(data_path: Path, server_port: int = 8765):
                 else:
                     q = otp_broker.upsert_apply_queue(req_body.get("item") or req_body)
                 self._send_json(200, {"ok": True, "queue": q})
+                return
+            if parsed.path == "/api/ingest/poster":
+                if not smart_ingest:
+                    self._send_json(500, {"error": "smart_ingest unavailable"})
+                    return
+                try:
+                    req_body = json.loads(body.decode("utf-8") or "{}")
+                    raw_text = (req_body.get("text") or "").strip()
+                    ocr_engine = ""
+                    if req_body.get("imageBase64"):
+                        b64 = req_body["imageBase64"]
+                        ext = ".png"
+                        if "," in b64:
+                            hdr, b64 = b64.split(",", 1)
+                            if "jpeg" in hdr or "jpg" in hdr:
+                                ext = ".jpg"
+                            elif "webp" in hdr:
+                                ext = ".webp"
+                        ocr_txt, ocr_engine = smart_ingest.ocr_image_bytes(base64.b64decode(b64), ext=ext)
+                        raw_text = f"{ocr_txt}\n{raw_text}".strip()
+                    parsed_jobs = smart_ingest.parse_referral_text(raw_text, req_body.get("source") or "我的表格·海报/微信解析")
+                    added, updated = 0, 0
+                    if req_body.get("commit") and parsed_jobs and sync_jobs:
+                        db = sync_jobs.load_json(sync_jobs.JOBS_DB_PATH, {"jobs": [], "history": []})
+                        merged, added, updated = sync_jobs.merge_jobs(db.get("jobs") or [], parsed_jobs)
+                        db["jobs"] = merged
+                        db["totalCount"] = len(merged)
+                        db["bizFitCount"] = sum(1 for j in merged if j.get("bizFit"))
+                        sync_jobs.save_json(sync_jobs.JOBS_DB_PATH, db)
+                        if core_engine:
+                            threading.Thread(target=core_engine.ensure_index, kwargs={"force": True}, daemon=True).start()
+                    self._send_json(200, {
+                        "ok": True,
+                        "ocrEngine": ocr_engine,
+                        "extractedText": raw_text,
+                        "jobs": parsed_jobs,
+                        "added": added,
+                        "updated": updated,
+                    })
+                except Exception as exc:
+                    self._send_json(400, {"ok": False, "error": f"海报/文案解析失败: {exc}"})
+                return
+            if parsed.path == "/api/mock-interview/start":
+                if not smart_ingest:
+                    self._send_json(500, {"error": "smart_ingest unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                prof = otp_broker.load_autofill_profile(data_path) if otp_broker else {}
+                res = smart_ingest.generate_mock_interview(
+                    prof,
+                    company=req_body.get("company") or "",
+                    role=req_body.get("role") or "",
+                    track=req_body.get("track") or "运营/内容",
+                )
+                self._send_json(200, res)
+                return
+            if parsed.path == "/api/mock-interview/evaluate":
+                if not smart_ingest:
+                    self._send_json(500, {"error": "smart_ingest unavailable"})
+                    return
+                req_body = json.loads(body.decode("utf-8") or "{}")
+                res = smart_ingest.evaluate_mock_answer(
+                    question=req_body.get("question") or "",
+                    answer=req_body.get("answer") or "",
+                    layer=req_body.get("layer") or "",
+                )
+                self._send_json(200, res)
                 return
             self.send_error(404)
 

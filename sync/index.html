@@ -134,6 +134,7 @@
         <a class="rc-nav-link" href="/jobs/index.html">投递大厅</a>
         <a class="rc-nav-link" href="/radar/index.html">实战指挥舱</a>
         <a class="rc-nav-link" href="/roast/index.html">简历照妖镜</a>
+        <a class="rc-nav-link" href="/offer/index.html">Offer 比选</a>
         <a class="rc-nav-link" href="/wiki/index.html">校招资料库</a>
         <a class="rc-nav-link" href="/editor/index.html">简历画布</a>
         <a class="rc-nav-link" href="/apply/index.html">自动投递</a>
@@ -150,6 +151,34 @@
       <h1>数据源同步 & 求职记忆中心</h1>
       <p>把繁琐的表格导入、官方 OpenAPI 配置与长期偏好记忆从投递大厅彻底分离出来，一次性配好即可每日自动更新。</p>
     </div>
+
+    <!-- Card 0: Poster OCR & WeChat/XHS Referral Text Smart Ingest -->
+    <section class="s-card">
+      <div class="s-card-head">
+        <div>
+          <h2>📸 招聘海报截图 OCR & 微信群内推文案一键入库</h2>
+          <p>微信群/小红书看到内推截图或乱序文案，直接拖图（或按 <code>Cmd/Ctrl+V</code> 粘贴截图）即可本地零费用识别公司、岗位、内推码与网申链接并入库投递大厅。</p>
+        </div>
+        <span class="tag tag-accent">macOS 原生 Vision 本地免费 OCR</span>
+      </div>
+
+      <label class="drop-zone" id="posterDropZone">
+        <input type="file" id="posterFileInput" accept="image/*" style="display:none;" />
+        <strong>点击上传 / 拖拽招聘海报截图，或直接在页面按 Cmd/Ctrl+V 粘贴截图</strong>
+        <span id="posterOcrHint">100% 本地识别，绝不上传任何图片；也支持直接把微信群/小红书内推文字粘贴到下方框内</span>
+      </label>
+
+      <div class="field">
+        <label>识别文本 / 微信群内推文案（支持同时粘贴多家公司，用空行分隔）</label>
+        <textarea class="textarea" id="posterTextArea" rows="4" placeholder="例如：【字节跳动2027校招内推】热招岗位：商业化运营、产品经理、销售管培生；工作地点：北京/上海/杭州；内推码：ABC998；网申链接：https://jobs.bytedance.com/campus 截止日期 2026-12-31"></textarea>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+        <button class="btn" id="btnPreviewPoster">🔍 预览抽取结果</button>
+        <button class="btn btn-primary" id="btnCommitPoster">⚡ 一键解析并入库投递大厅</button>
+      </div>
+      <div id="posterPreviewBox"></div>
+    </section>
 
     <!-- Card 1: One-Click Python Sync Dashboard -->
     <section class="s-card">
@@ -487,6 +516,65 @@ document.getElementById('btnCheckLinks').onclick = async () => {
   const r = await (await fetch('/api/jobs/check-links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit: 15 }) })).json();
   toast(r.ok ? `🩺 巡检完成：已测 ${r.checked} 个，发现 ${r.deadCount} 个失效/异常链接` : '巡检失败');
 };
+
+// ===== Poster OCR & WeChat/XHS Referral Smart Ingest =====
+async function runPosterIngest(imageBase64 = '', commit = false) {
+  const txt = document.getElementById('posterTextArea').value.trim();
+  if (!imageBase64 && !txt) return toast('请先上传/粘贴招聘海报截图，或粘贴内推文案');
+  toast(imageBase64 ? '⏳ 正在本地 OCR 识别海报文字并抽取岗位…' : '⏳ 正在抽取公司、岗位、内推码与链接…');
+  const r = await (await fetch('/api/ingest/poster', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ imageBase64, text: txt, commit }),
+  })).json();
+  if (!r.ok) {
+    document.getElementById('posterPreviewBox').innerHTML = `<div class="callout" style="color:var(--danger);border-color:var(--danger-border);background:var(--danger-soft);">${r.error || '解析失败'}</div>`;
+    return;
+  }
+  if (r.extractedText && imageBase64) {
+    document.getElementById('posterTextArea').value = r.extractedText;
+    document.getElementById('posterOcrHint').textContent = `✅ 已通过 ${r.ocrEngine || '本地 OCR'} 识别完毕，可核对上方文本后入库`;
+  }
+  const jobs = r.jobs || [];
+  const box = document.getElementById('posterPreviewBox');
+  if (!jobs.length) {
+    box.innerHTML = `<div class="callout">未提取到有效招聘记录，可检查文字是否包含公司名与岗位。</div>`;
+    return;
+  }
+  const escH = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  box.innerHTML = `
+    <div class="callout" style="background:var(--ok-soft);border-color:var(--ok-border);color:#065f46;">
+      <strong>${commit ? `✅ 已入库投递大厅（新增 ${r.added} 条，更新 ${r.updated} 条）` : `🔍 预抽取成功（识别出 ${jobs.length} 条，点「一键解析并入库」写入数据库）`}</strong>
+      ${jobs.map(j => `<div style="margin-top:6px;">• <strong>${escH(j.company)}</strong> ｜ ${escH(j.roles)} ｜ 📍 ${escH(j.city)} ${j.code ? `｜ 🎁 内推码 <code>${escH(j.code)}</code>` : ''} ${j.url ? `｜ <a href="${escH(j.url)}" target="_blank" style="text-decoration:underline;">直投链接 ↗</a>` : ''}</div>`).join('')}
+    </div>
+  `;
+  if (commit) await refreshStats();
+}
+
+function handlePosterFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const rd = new FileReader();
+  rd.onload = () => runPosterIngest(rd.result, false);
+  rd.readAsDataURL(file);
+}
+
+const pDz = document.getElementById('posterDropZone');
+const pFi = document.getElementById('posterFileInput');
+pFi.onchange = () => handlePosterFile(pFi.files[0]);
+pDz.ondragover = (e) => { e.preventDefault(); pDz.classList.add('drag'); };
+pDz.ondragleave = () => pDz.classList.remove('drag');
+pDz.ondrop = (e) => { e.preventDefault(); pDz.classList.remove('drag'); handlePosterFile(e.dataTransfer.files[0]); };
+document.addEventListener('paste', (e) => {
+  const items = (e.clipboardData && e.clipboardData.items) || [];
+  for (const it of items) {
+    if (it.type && it.type.startsWith('image/')) {
+      handlePosterFile(it.getAsFile());
+      break;
+    }
+  }
+});
+document.getElementById('btnPreviewPoster').onclick = () => runPosterIngest('', false);
+document.getElementById('btnCommitPoster').onclick = () => runPosterIngest('', true);
 
 loadAll();
 </script>
