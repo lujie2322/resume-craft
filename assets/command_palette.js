@@ -16,6 +16,8 @@
     { id: "otp", icon: "📱", title: "一键复制最新短信 / 邮箱验证码", sub: "从本机 OTP 网关拉取最新收到的校招登录码", kind: "action" },
     { id: "radar", icon: "🎯", title: "打开实战指挥舱（桑基图 × 日历 × 作战卡 × 复盘）", sub: "/radar/index.html", url: "/radar/index.html" },
     { id: "roast", icon: "🔥", title: "简历毒舌照妖镜 & 去 AI 味体检", sub: "/roast/index.html · 5 秒生成 3:4 诊断长图", url: "/roast/index.html" },
+    { id: "offer", icon: "💰", title: "Offer 总包 × 税后净额 × 真实时薪对比器", sub: "/offer/index.html · 年终奖最优计税 + 导出帮选长图", url: "/offer/index.html" },
+    { id: "mock", icon: "🤖", title: "AI 语音压力模拟面试官 & 群面计时器", sub: "/radar/index.html?tab=mock · 盯简历 5 层深挖 + 性格测试防挂", url: "/radar/index.html?tab=mock" },
     { id: "jobs", icon: "🧭", title: "投递大厅（18,000+ 官方直投 & 截止雷达）", sub: "/jobs/index.html", url: "/jobs/index.html" },
     { id: "apply", icon: "⚡", title: "自动投递、多版本简历与 BOSS 副驾驶向导", sub: "/apply/index.html", url: "/apply/index.html" },
     { id: "editor", icon: "🎨", title: "免费简历 & PPT 自由画布", sub: "/editor/index.html", url: "/editor/index.html" },

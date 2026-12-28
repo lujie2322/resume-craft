@@ -10,6 +10,7 @@ const STATIC_ASSETS = [
   "/wiki/index.html",
   "/radar/index.html",
   "/roast/index.html",
+  "/offer/index.html",
   "/jobs/index.html",
 ];
 
